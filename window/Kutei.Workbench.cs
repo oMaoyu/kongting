@@ -23,12 +23,34 @@ internal sealed partial class Kutei
     private void ShowAliases()
     {
         if (privacyMode || book == null) { Report("当前无法访问搜索别名"); return; }
-        Send(new { type = "aliasList", items = book.shortcuts });
+        Send(new { type = "aliasList", items = book.shortcuts, presets = WebPreset.All });
     }
 
     private void ShortcutMessage(string action, Dictionary<string,object> data)
     {
         if (action == "aliasList") { ShowAliases(); return; }
+        if (action == "aliasPreset")
+        {
+            var preset = Array.Find(WebPreset.All, p => p.key == (string)data["preset"]);
+            string key = ((string)data["key"]).Trim();
+            var before = book.shortcuts;
+            try
+            {
+                if (key.Length == 0) throw new ArgumentException("请输入别名");
+                var target = new Search.Result { name = preset.name, kind = "web", path = preset.url };
+                book.shortcuts = search.ChangeShortcut(before, target, key, !(bool)data["enabled"]);
+                book.Write(BookFile);
+            }
+            catch (Exception e)
+            {
+                book.shortcuts = before;
+                Send(new { type = "aliasPresetError", preset = preset.key, message = e is ArgumentException ? e.Message : "保存失败，请检查本地目录" });
+                return;
+            }
+            UpdateCatalog();
+            Send(new { type = "aliasPresetSaved", preset = preset.key, items = book.shortcuts });
+            return;
+        }
         if (action == "aliasSave")
         {
             if (aliasTarget == null) return;
@@ -42,7 +64,7 @@ internal sealed partial class Kutei
                 {
                     links = before.Where(a => !a.Is("web", "", target.path)).ToArray();
                     target = WebSearch.Site((string)data["template"]);
-                    if (links.Any(a => a.Is("web", "", target.path)))
+                    if (links.Any(a => !a.disabled && a.Is("web", "", target.path)))
                         throw new ArgumentException("此网站搜索已绑定，请直接修改原别名");
                 }
                 book.shortcuts = search.ChangeShortcut(links, target, key);
@@ -62,7 +84,7 @@ internal sealed partial class Kutei
         if (action == "aliasSite") aliasTarget = new Search.Result { kind = "web", name = "添加网站搜索", path = "" };
         else if (action == "aliasExisting")
         {
-            var link = Array.Find(book.shortcuts, a => a.key == (string)data["key"]);
+            var link = Array.Find(book.shortcuts, a => !a.disabled && a.key == (string)data["key"]);
             if (link == null) return;
             aliasTarget = new Search.Result { name = link.name, path = link.path, kind = link.kind };
         }

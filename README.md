@@ -1,6 +1,6 @@
-# 空庭 1.3.3
+# 空庭 1.3.4
 
-**[下载空庭安装程序 · Windows x64（EXE）](https://github.com/oMaoyu/kongting/releases/latest/download/Kongting-Setup-x64.exe)**　[1.3.3 更新说明](https://github.com/oMaoyu/kongting/releases/tag/v1.3.3)　[版本记录](https://github.com/oMaoyu/kongting/releases)　[使用说明](使用说明.md)
+**[下载空庭安装程序 · Windows x64（EXE）](https://github.com/oMaoyu/kongting/releases/latest/download/Kongting-Setup-x64.exe)**　[1.3.4 更新说明](https://github.com/oMaoyu/kongting/releases/tag/v1.3.4)　[版本记录](https://github.com/oMaoyu/kongting/releases)　[使用说明](使用说明.md)
 
 空庭是一套运行在 Windows 桌面层的多屏桌面系统。平时只留下壁纸、时钟、天气和音乐。把鼠标移到任一屏幕底边，就能切换窗口、打开文件、调整设备。按 **Alt + 空格**，可以从同一个搜索框启动应用、找项目、设提醒，或恢复上次的工作现场。
 
@@ -38,7 +38,18 @@
 
 按 **Alt + 空格**，输入 `ss 空庭 多屏桌面` 后回车，空庭会用 Windows 默认浏览器搜索「空庭 多屏桌面」。搜索引擎跟随浏览器设置。只输入 `ss` 会显示用法。
 
-默认只启用 `ss`。要直达常用网站，搜「别名」→「添加网站搜索」，例如把 `gh` 绑定到 `https://github.com/search?q={q}`，之后输入 `gh kongting` 即可。详见[网页搜索](使用说明.md#网页搜索)。
+**1.3.4 新增 45 个网站预设**，默认只开启 `ss`。搜「别名」→「网站预设」，按网站名、拼音或别名筛选，点开关即可启用。点击别名可直接改名，关闭后仍保留改过的别名。
+
+![网站预设面板，可按网站名称、拼音或别名筛选，右侧可改名或开启搜索](docs/screenshots/website-presets.png)
+
+| 启用后输入 | 搜索位置 |
+|---|---|
+| `b 舞台少女` | 哔哩哔哩 |
+| `gh kongting` | GitHub |
+| `zh 多屏桌面` | 知乎 |
+| `tb 机械键盘` | 淘宝 |
+
+已有的自定义绑定会保留。也可以点「添加网站搜索」手动填写网址。参见[全部网站预设与自定义方法](使用说明.md#网页搜索)。
 
 | 智能搜索 · Alt + 空格 | 剪贴板 · Ctrl + Alt + V |
 | --- | --- |

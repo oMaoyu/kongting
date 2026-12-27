@@ -51,7 +51,25 @@
 #deskThreads [data-state=waiting] small { color: var(--accent); }
 #deskCount { margin-right: auto; }
 #aliasDialog { width: min(385px, 94vw); padding: 18px 20px; }
-#aliasEntries { max-height: 50vh; margin-top: 12px; font-size: 13px; color: var(--sub); }
+#aliasTabs { display: flex; margin: 10px 0; gap: 4px; font-size: 14px; }
+#aliasTabs button { flex: 1; }
+#presetFilter, .presetRow input { padding: 6px 10px; background: #0002; border: 1px solid #ffffff21; border-radius: 7px; user-select: text; }
+#presetFilter { width: 100%; font-size: 14px; }
+#presetFilter:focus, .presetRow input:focus { outline: 1px solid var(--accent); }
+#presetList { height: min(49vh, calc(100vh - 220px)); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; margin-top: 8px; font-size: 14px; }
+#presetList h3 { color: var(--accent); font-size: 12px; margin: 10px 0 4px; }
+#presetList h3:first-child { margin-top: 0; }
+.presetRow { display: grid; grid-template-columns: minmax(0,1fr) 84px 44px; align-items: center; gap: 10px; min-height: 40px; }
+.presetRow label { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.presetRow input { min-width: 0; text-align: center; font-size: 13px; }
+.presetRow button { width: 36px; height: 21px; padding: 3px; border-radius: 12px; background: #ffffff26; justify-content: start; }
+.presetRow button::before { content: ""; width: 15px; height: 15px; border-radius: 50%; background: currentColor; }
+.presetRow button[aria-checked=true] { background: var(--accent); color: var(--base); justify-content: end; }
+.presetRow button:hover:not(:disabled) { background: #ffffff42; }
+.presetRow button[aria-checked=true]:hover:not(:disabled) { background: var(--accent); color: var(--base); filter: brightness(1.1); }
+#presetError { color: #ffaba4; font-size: 12px; margin-top: 5px; }
+#aliasEntries { max-height: min(50vh, calc(100vh - 210px)); margin-top: 12px; font-size: 13px; color: var(--sub); }
+.builtInSearch { display: flex; align-items: center; padding: 0 10px; height: 38px; gap: 12px; }
 #aliasEntries button { gap: 12px; width: 100%; height: 38px; justify-content: flex-start; }
 #aliasEntries svg { margin-left: auto; }
 #aliasForm { display: block; margin: 0; }

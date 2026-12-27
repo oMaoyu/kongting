@@ -12,6 +12,7 @@ internal sealed partial class Search
     internal sealed class Shortcut
     {
         public string key, name, path, kind;
+        public bool disabled;
 
         public bool Is(string type, string label, string target)
         {
@@ -20,7 +21,7 @@ internal sealed partial class Search
         }
     }
 
-    public Shortcut[] ChangeShortcut(Shortcut[] current, Result target, string text)
+    public Shortcut[] ChangeShortcut(Shortcut[] current, Result target, string text, bool disabled = false)
     {
         string key = text.Trim().ToLowerInvariant();
         var others = current.Where(a => !a.Is(target.kind, target.name, target.path)).ToList();
@@ -28,13 +29,13 @@ internal sealed partial class Search
         if (!Regex.IsMatch(key, @"^\p{L}[\p{L}\d_-]{0,19}$"))
             throw new ArgumentException("以字母或汉字开头，最多 20 位，可用数字、- 和 _");
         if (key == "ss") throw new ArgumentException("ss 已用于默认浏览器搜索");
-        var conflict = others.Find(a => a.key == key);
+        var conflict = others.Find(a => !a.disabled && a.key == key);
         if (conflict != null) throw new ArgumentException("这个别名已用于「" + conflict.name + "」");
         var match = new Match(key);
         if (Commands.Any(command => command.Any(s => s.Replace(" ", "").Equals(key, StringComparison.OrdinalIgnoreCase)))
             || Apps.Names.Any(n => match.Score(n, "", true) >= 1500) || SpecialQuery(key) != null)
             throw new ArgumentException("已有同名命令或应用，请换一个别名");
-        others.Add(new Shortcut { key = key, name = target.name, path = target.path, kind = target.kind });
+        others.Add(new Shortcut { key = key, name = target.name, path = target.path, kind = target.kind, disabled = disabled });
         return others.OrderBy(a => a.key).ToArray();
     }
 

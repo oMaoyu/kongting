@@ -534,6 +534,11 @@ internal sealed partial class Kutei
         Expect(query("恢复现场")[0].path == "resume", "resume command");
         Expect(query("wifi")[0].exactShortcut && query("wifi")[0].path == "wifi", "early command result");
         Expect(!query("git").Any(r => r.kind == "command" && r.path == "review"), "disabled review hidden");
+        var allSites = new Search.Shortcut[0];
+        foreach (var p in WebPreset.All)
+            allSites = search.ChangeShortcut(allSites, WebSearch.Site(p.url), p.key);
+        Expect(allSites.Length == WebPreset.All.Length && allSites.All(a => a.path.StartsWith("https://")),
+            "all preset URLs and aliases valid and distinct");
         var web = query("  SS   空庭 C++ & #1  ");
         Expect(web.Count == 1 && web[0].kind == "web" && web[0].path == "空庭 C++ & #1" && web[0].exactShortcut, "default browser search");
         Expect(query("ss ")[0].path == "" && !query("gh demo").Any(r => r.kind == "web")
@@ -644,10 +649,32 @@ internal sealed partial class Kutei
         await WaitFor("$('#aliasEntries button') && !$('#aliasSite').hidden");
         Expect(ProjectBook.Read(BookFile).shortcuts.Single().key == "gh" &&
             WebSearch.Launch(query("gh 空庭 C++ & #1").Single()).FileName == "https://github.com/search?q=%E7%A9%BA%E5%BA%AD%20C%2B%2B%20%26%20%231", "website alias and URL encoding");
-        await Js("$('#aliasEntries button').click()");
+        await Js("$('#presetTab').click()");
+        Expect(await Js("return $('#preset-gh').value==='gh' && $('#preset-gh + button').getAttribute('aria-checked')==='true'") == "true", "existing website binding recognized");
+        await Js("$('#myTab').click();$('#aliasEntries button').click()");
         await WaitFor("!$('#aliasUrl').hidden && $('#aliasKey').value==='gh'");
         await Js("$('#aliasRemove').click()");
         await WaitFor("!$('#aliasEntries button') && !$('#aliasSite').hidden");
+        await Js("$('#presetTab').click()");
+        await WaitFor("$('#presetList [data-key=gh] button') && !$('#presetPanel').hidden");
+        Expect(await Js("return !$('#presetList [aria-checked=true]')") == "true", "website presets off by default");
+        await Js("$('#presetList [data-key=gh] button').click()");
+        await WaitFor("$('#presetList [data-key=gh] button').getAttribute('aria-checked')==='true'");
+        Expect(WebSearch.Launch(query("gh 空庭").Single()).FileName == "https://github.com/search?q=%E7%A9%BA%E5%BA%AD", "one click preset search");
+        await CapturePanel("website-presets");
+        Expect(await Js("return $('#aliasDialog').scrollHeight <= $('#aliasDialog').clientHeight && $('#presetList').scrollWidth <= $('#presetList').clientWidth") == "true", "preset panel fits");
+        await Js("const i=$('#preset-gh');i.value='ss';i.dispatchEvent(new Event('change'))");
+        await WaitFor("$('#presetError').textContent.includes('默认浏览器') && $('#preset-gh').value==='gh'");
+        await Js("const i=$('#preset-gh');i.value='mygh';i.dispatchEvent(new Event('change'))");
+        await WaitFor("$('#presetError').textContent==='' && $('#preset-gh').value==='mygh' && !$('#preset-gh').matches(':focus')");
+        await Task.Delay(120);
+        Expect(query("mygh demo").Single().kind == "web" && !query("gh demo").Any(r => r.kind == "web"), "rename updates search immediately");
+        await Js("$('#presetList [data-key=gh] button').click()");
+        await WaitFor("$('#presetList [data-key=gh] button').getAttribute('aria-checked')==='false'");
+        var savedSite = ProjectBook.Read(BookFile).shortcuts.Single();
+        Expect(savedSite.disabled && savedSite.key == "mygh" && !query("mygh demo").Any(r => r.kind == "web"), "disabled alias remembered without triggering");
+        await Js("$('#presetFilter').value='bilibili';$('#presetFilter').dispatchEvent(new Event('input'))");
+        Expect(await Js("return document.querySelectorAll('.presetRow').length===1 && !!$('#preset-b')") == "true","pinyin preset filter");
         await Js("$('#aliasClose').click()");
         Expect(!query("gh demo").Any(r => r.kind == "web"), "website alias removal");
         await Js("show('scenes')");

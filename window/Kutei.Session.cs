@@ -24,7 +24,7 @@ internal sealed partial class Kutei
 
     private void UpdateCatalog()
     {
-        search.Shortcuts = book == null || privacyMode ? new Search.Shortcut[0] : book.shortcuts.Where(link =>
+        search.Shortcuts = book == null || privacyMode ? new Search.Shortcut[0] : book.shortcuts.Where(link => !link.disabled &&
             (Development.ReviewEnabled || link.kind != "project" && !(link.kind == "command" && link.path == "review"))
             && (Development.CodexEnabled || link.kind != "command" || link.path != "activity")).ToArray();
         search.Projects = book == null || privacyMode ? new DeskProject[0] : book.Catalog(home, Development.ReviewEnabled);

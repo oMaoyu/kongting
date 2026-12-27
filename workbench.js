@@ -30,6 +30,8 @@ const workbench = (() => {
     current = preferred = null;
     if (dialog.open) dialog.close();
     $("#aliasEntries").replaceChildren();
+    presetList.replaceChildren();
+    links = [];
   }
   function show(path) {
     main.hidden = $("body > footer").hidden = true;
@@ -163,7 +165,96 @@ const workbench = (() => {
       savedTimer = setTimeout(() => $("#deskNotice").textContent = "",2500);
     }
   }
+  const presetFilter = $("#presetFilter"), presetList = $("#presetList");
+  let presets = [], links = [];
+
+  function showPresets(active) {
+    $("#myTab").setAttribute("aria-pressed", !active);
+    $("#presetTab").setAttribute("aria-pressed", active);
+    $("#aliasEntries").hidden = active;
+    $("#presetPanel").hidden = !active;
+    $("#presetError").textContent = "";
+    if (active) {
+      presetFilter.value = "";
+      renderPresets();
+      presetFilter.focus();
+    } else {
+      const entries = links.filter(a => !a.disabled).map(a => {
+        const btn = el("button","");
+        btn.title = a.path || a.name;
+        btn.append(el("kbd",a.key),el("span",a.name),glyph("alias"));
+        btn.onclick = () => send("aliasExisting",{key:a.key});
+        return btn;
+      });
+      $("#aliasEntries").replaceChildren(...entries);
+      const builtIn = el("div","","builtInSearch");
+      builtIn.append(el("kbd","ss"),el("span","默认浏览器搜索"));
+      $("#aliasEntries").prepend(builtIn);
+    }
+  }
+  function binding(p) {
+    return links.find(a => a.kind === "web" && a.path.toLowerCase() === p.url.toLowerCase());
+  }
+  function syncRow(row, p) {
+    const link = binding(p);
+    row.querySelector("input").value = link?.key || p.key;
+    row.querySelector("button").setAttribute("aria-checked", !!link && !link.disabled);
+  }
+  function renderPresets() {
+    const term = presetFilter.value.trim().toLowerCase().replace(/\s/g,"");
+    presetList.replaceChildren();
+    let group;
+    for (const p of presets) {
+      if (term && ![p.name,p.pinyin,p.key,binding(p)?.key].some(s => s?.toLowerCase().replace(/\s/g,"").includes(term))) continue;
+      if (group !== p.group) presetList.append(el("h3",group = p.group));
+      const row = el("div","","presetRow");
+      row.dataset.key = p.key;
+      const label = el("label",p.name), input = el("input",""), toggle = el("button","");
+      label.htmlFor = input.id = "preset-" + p.key;
+      label.title = p.url;
+      input.maxLength = 20;
+      input.spellcheck = false;
+      input.autocomplete = "off";
+      toggle.setAttribute("role","switch");
+      toggle.setAttribute("aria-label",p.name);
+      row.append(label,input,toggle);
+      syncRow(row,p);
+      const enabled = () => toggle.getAttribute("aria-checked") === "true";
+      const save = on => {
+        $("#presetError").textContent = "";
+        send("aliasPreset",{preset:p.key,key:input.value,enabled:on});
+      };
+      input.onfocus = () => input.select();
+      input.onkeydown = e => {
+        if (e.isComposing) return;
+        if (e.key === "Enter") { e.preventDefault(); input.blur(); }
+        if (e.key === "Escape") { e.preventDefault(); syncRow(row,p); input.blur(); }
+      };
+      input.onchange = () => save(enabled());
+      toggle.onclick = () => save(!enabled());
+      presetList.append(row);
+    }
+    if (!group) presetList.textContent = "没有匹配的网站";
+    presetList.scrollTop = 0;
+  }
+  presetFilter.oninput = renderPresets;
+  $("#myTab").onclick = () => showPresets(false);
+  $("#presetTab").onclick = () => showPresets(true);
+
   function aliases(msg) {
+    if (msg.type === "aliasPresetSaved" || msg.type === "aliasPresetError") {
+      if (msg.items) {
+        links = msg.items;
+        if (mode === "search") fetchRows(false,0,true);
+        if (!$("#aliasEntries").hidden) showPresets(false);
+      }
+      const row = presetList.querySelector('[data-key="' + msg.preset + '"]');
+      if (row) {
+        syncRow(row,presets.find(p => p.key === msg.preset));
+        $("#presetError").textContent = msg.message || "";
+      }
+      return;
+    }
     if (msg.type === "aliasChanged") {
       dialog.close();
       if (mode === "desk") send("deskList");
@@ -175,17 +266,14 @@ const workbench = (() => {
     const all = msg.type === "aliasList";
     if (!dialog.open) aliasList = all;
     $("#aliasSite").hidden = !all;
+    $("#aliasTabs").hidden = !all;
     $("#aliasEntries").hidden = !all;
+    $("#presetPanel").hidden = true;
     $("#aliasForm").hidden = all;
     if (all) {
-      $("#aliasEntries").replaceChildren(...msg.items.map(a => {
-        const btn = el("button","");
-        btn.title = a.path || a.name;
-        btn.append(el("kbd",a.key),el("span",a.name),glyph("alias"));
-        btn.onclick = () => send("aliasExisting",{key:a.key});
-        return btn;
-      }));
-      if (!msg.items.length) $("#aliasEntries").textContent = "选中一条搜索结果，按 F2 设置别名。";
+      presets = msg.presets;
+      links = msg.items;
+      showPresets(false);
     } else {
       $("#aliasUrl").hidden = msg.template == null;
       $("#aliasUrl").value = msg.template || "";

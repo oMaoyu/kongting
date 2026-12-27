@@ -128,6 +128,15 @@
   </div>
   <dialog id="aliasDialog">
     <div class="deskTitle"><strong>搜索别名</strong><button id="aliasClose" aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+    <div id="aliasTabs" hidden>
+      <button id="myTab" aria-pressed="true">我的别名</button>
+      <button id="presetTab" aria-pressed="false">网站预设</button>
+    </div>
+    <div id="presetPanel" hidden>
+      <input id="presetFilter" type="search" autocomplete="off" spellcheck="false" placeholder="搜索网站、拼音或别名" aria-label="筛选网站">
+      <div id="presetList"></div>
+      <div id="presetError" role="alert"></div>
+    </div>
     <button id="aliasSite" hidden>＋ 添加网站搜索</button>
     <div id="aliasEntries"></div>
     <form id="aliasForm" hidden>
