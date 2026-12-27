@@ -227,11 +227,15 @@ function setWallpaperMode(mode) {
   host.postMessage({type: "wallpaperMode", mode});
 }
 function showWallpaper(source) {
-  externalWallpaper = source !== "theme";
+  const fallback = source === "fallback";
+  const auto = $("#wallpaperMode [data-mode=auto]");
+  auto.textContent = fallback ? "重试跟随" : "自动跟随";
+  auto.title = fallback ? "显卡重置后已恢复主题壁纸，点击重试 Wallpaper Engine" : "Wallpaper Engine 显示壁纸时自动跟随，退出后恢复空庭";
+  externalWallpaper = source === "engine" || source === "system";
   document.body.classList.toggle("external", externalWallpaper);
-  $("#original").hidden = externalWallpaper;
-  $("#wallpaperSource").hidden = !externalWallpaper;
-  $("#wallpaperSource").textContent = source === "engine" ? "Wallpaper Engine" : "系统壁纸";
+  $("#original").hidden = externalWallpaper || fallback;
+  $("#wallpaperSource").hidden = !externalWallpaper && !fallback;
+  $("#wallpaperSource").textContent = fallback ? "已恢复主题壁纸" : source === "engine" ? "Wallpaper Engine" : "系统壁纸";
   window.ambient?.refresh();
 }
 for (const button of $("#duration").children) {

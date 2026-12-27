@@ -15,6 +15,7 @@ internal sealed partial class Kutei
     {
         public string id, theme;
         public string wallpaperMode = "auto", wallpaper = "theme";
+        public int wallpaperPid, failedWallpaperPid;
         public Rectangle bounds;
         public Surface surface;
         public bool ready, followsPlayer, meter, covered, eco;
@@ -25,6 +26,8 @@ internal sealed partial class Kutei
     private CoreWebView2Environment displayEnvironment;
     private IntPtr displayParent;
     private DateTime nextWallpaperCheck;
+    private int graphicsResetPending;
+    private IDisposable graphicsWatcher;
     private readonly Timer meterTimer = new Timer { Interval = 66 };
     private bool battery = SystemStatus.OnBattery();
     private bool DisplaysAsleep { get { return displays.All(view => view.asleep == true); } }
@@ -36,6 +39,7 @@ internal sealed partial class Kutei
         meterTimer.Tick += (s, e) => SendLevels();
         await ArrangeDisplays(!Environment.GetCommandLineArgs().Contains("--resume"));
         desktop.VisibleChanged += ShowOtherDisplays;
+        graphicsWatcher = WallpaperEngine.WatchResets(GraphicsReset);
     }
 
     private async void RefreshDisplays()
@@ -98,6 +102,11 @@ internal sealed partial class Kutei
             if (view.surface.IsDisposed) return;
             view.ready = true;
             var core = view.surface.Core;
+            // 所有桌面共享 WebView2 的 GPU 进程，只在主屏接收一次通知。
+            if (view.surface == desktop)
+                core.ProcessFailed += (s, e) => {
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited) GraphicsReset();
+                };
             core.PostWebMessageAsJson(json.Serialize(new { type = "privacy", enabled = privacyMode }));
             if (scene != "normal")
                 core.PostWebMessageAsJson(json.Serialize(new { type = "scene", scene }));
@@ -123,35 +132,54 @@ internal sealed partial class Kutei
         }
     }
 
+    private void GraphicsReset()
+    {
+        System.Threading.Interlocked.Exchange(ref graphicsResetPending, 1);
+    }
+
     private void UpdateWallpapers()
     {
         if (!desktop.Visible) return;
         nextWallpaperCheck = DateTime.UtcNow.AddMilliseconds(1200);
         var parent = Surface.DesktopParent();
         if (parent == IntPtr.Zero) return;
-        var areas = displays.Any(view => view.wallpaperMode == "auto") ? WallpaperEngine.ActiveAreas() : new List<Rectangle>();
+        var areas = displays.Any(view => view.wallpaperMode == "auto") ? WallpaperEngine.ActiveAreas() : new List<WallpaperEngine.Area>();
         ApplyWallpapers(parent, areas);
     }
 
-    private void ApplyWallpapers(IntPtr parent, List<Rectangle> areas)
+    private void ApplyWallpapers(IntPtr parent, List<WallpaperEngine.Area> areas)
     {
+        bool reset = System.Threading.Interlocked.Exchange(ref graphicsResetPending, 0) != 0;
         bool moved = displayParent != parent;
         displayParent = parent;
         bool coverIcons = false;
         foreach (var view in displays)
         {
             if (!view.ready) continue;
-            string source = view.wallpaperMode;
-            if (source == "auto")
-                source = areas.Exists(area => WallpaperEngine.Covers(area, view.bounds)) ? "engine" : "theme";
+            string source = WallpaperSource(view, areas, reset);
             // 切回主题时先让不透明的背景重新绘制，下一次检查再还原图标层。
-            coverIcons |= source != "theme" || view.wallpaper != "theme";
+            coverIcons |= source == "engine" || source == "system" || view.wallpaper == "engine" || view.wallpaper == "system";
             if (moved || source != view.wallpaper) view.surface.AlignDesktop(parent, view.bounds);
             if (source == view.wallpaper) continue;
             view.wallpaper = source;
             view.surface.Core.PostWebMessageAsJson(json.Serialize(new { type = "wallpaper", source }));
         }
         taskbar.CoverDesktopIcons(parent, coverIcons);
+    }
+
+    private static string WallpaperSource(DesktopView view, List<WallpaperEngine.Area> areas, bool reset)
+    {
+        if (view.wallpaperMode != "auto") return view.wallpaperMode;
+        int pid = areas.Find(area => WallpaperEngine.Covers(area.bounds, view.bounds)).processId;
+        // 驱动复位后，原进程重建的窗口仍可能全黑。保留上一次的进程号，跨过窗口短暂消失的间隔。
+        if (reset) view.failedWallpaperPid = view.wallpaperPid != 0 ? view.wallpaperPid : pid;
+        if (pid != 0)
+        {
+            view.wallpaperPid = pid;
+            if (pid != view.failedWallpaperPid) view.failedWallpaperPid = 0;
+        }
+        if (view.failedWallpaperPid != 0) return "fallback";
+        return pid != 0 ? "engine" : "theme";
     }
 
     private Surface DesktopAt(Point point)
@@ -173,6 +201,7 @@ internal sealed partial class Kutei
         {
             case "wallpaperMode":
                 view.wallpaperMode = data["mode"];
+                view.failedWallpaperPid = view.wallpaperPid = 0;
                 if (view.ready) UpdateWallpapers();
                 return;
             case "widgetDrag":
@@ -272,6 +301,7 @@ internal sealed partial class Kutei
 
     private void DisposeDisplays()
     {
+        if (graphicsWatcher != null) graphicsWatcher.Dispose();
         displayEnvironment = null;
         meterTimer.Dispose();
         system.StopMeter();

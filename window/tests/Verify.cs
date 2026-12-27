@@ -90,15 +90,16 @@ internal sealed partial class Kutei
         checks++;
     }
 
-    private async Task WaitFor(string condition)
+    private async Task WaitFor(string condition, Surface target = null)
     {
+        var page = (target ?? panel).Core;
         var clock = Stopwatch.StartNew();
         while (clock.ElapsedMilliseconds < 8000)
         {
-            if (await panel.Core.ExecuteScriptAsync("!!(" + condition + ")") == "true") return;
+            if (await page.ExecuteScriptAsync("!!(" + condition + ")") == "true") return;
             await Task.Delay(40);
         }
-        var state = await panel.Core.ExecuteScriptAsync("[document.title,document.querySelector('#error')?.textContent,window.faults,document.body.className]");
+        var state = await page.ExecuteScriptAsync("[document.title,document.querySelector('#error')?.textContent,window.faults,document.body.className]");
         throw new TimeoutException(condition + " " + state);
     }
 
@@ -130,6 +131,10 @@ internal sealed partial class Kutei
         Expect(WallpaperEngine.IsRenderer(@"C:\app\wallpaper32.exe") && WallpaperEngine.IsRenderer("WALLPAPER64.EXE")
             && WallpaperEngine.IsRenderer("webwallpaper32.exe") && !WallpaperEngine.IsRenderer("ui32.exe"),
             "Wallpaper Engine renderer names exclude the picker");
+        Expect(WallpaperEngine.IsResetEvent(4101, new object[0])
+            && WallpaperEngine.IsResetEvent(153, new object[] { "Resetting TDR occurred on GPUID:100" })
+            && !WallpaperEngine.IsResetEvent(153, new object[] { "Error occurred on GPUID: 100", new byte[0] }),
+            "display reset signals ignore unrelated GPU events");
         var left = new Rectangle(-1920,0,1920,1080);
         var main = new Rectangle(0,0,2880,1800);
         Expect(WallpaperEngine.Covers(left, left) && !WallpaperEngine.Covers(left, main)
@@ -166,8 +171,8 @@ internal sealed partial class Kutei
             Expect(await Js("return !externalWallpaper && !$('#original').hidden && settings.scrollWidth<=settings.clientWidth") == "true",
                 "no engine keeps theme and settings fit");
             var before = await Js("return [theme,layout,group.style.cssText,read('startupMode')]");
-            var live = new List<Rectangle> {view.bounds};
-            var empty = new List<Rectangle>();
+            var live = new List<WallpaperEngine.Area> { new WallpaperEngine.Area(view.bounds, 101) };
+            var empty = new List<WallpaperEngine.Area>();
             ApplyWallpapers(sandbox.Handle,live);
             await WaitFor("externalWallpaper && getComputedStyle($('.wall')).opacity==='0'");
             Expect(await Js("return $('#air').hidden && $('#air').width===1 && $('#wallpaperSource').textContent==='Wallpaper Engine'" +
@@ -192,6 +197,18 @@ internal sealed partial class Kutei
             await WaitFor("document.body.dataset.theme==='pokemon'");
             ApplyWallpapers(sandbox.Handle,live);
             await WaitFor("externalWallpaper && $('#wallpaperSource').textContent==='Wallpaper Engine'");
+            GraphicsReset();
+            ApplyWallpapers(sandbox.Handle,live);
+            await WaitFor("!externalWallpaper && getComputedStyle($('.wall')).opacity==='1'");
+            Expect(view.wallpaperMode == "auto" && await Js("return read('wallpaperMode')==='auto' && theme==='pokemon' && $('#wallpaperMode [data-mode=auto]').textContent==='重试跟随'") == "true",
+                "graphics reset restores theme without changing auto preference");
+            ApplyWallpapers(sandbox.Handle,empty);
+            ApplyWallpapers(sandbox.Handle,live);
+            Expect(view.wallpaper == "fallback", "same engine cannot undo fallback by recreating its window");
+            var restarted = new List<WallpaperEngine.Area> { new WallpaperEngine.Area(view.bounds, 102) };
+            ApplyWallpapers(sandbox.Handle,restarted);
+            await WaitFor("externalWallpaper && $('#wallpaperMode [data-mode=auto]').textContent==='自动跟随'");
+            Expect(view.wallpaper == "engine", "replacement engine resumes automatic wallpaper");
             ApplyWallpapers(sandbox.Handle,empty);
             await WaitFor("!externalWallpaper && getComputedStyle($('.wall')).opacity==='1'");
             Expect(await Js("return read('theme')==='pokemon' && $('#pokemon').classList.contains('selected') && !faults.length") == "true",
@@ -204,8 +221,34 @@ internal sealed partial class Kutei
                 other.ready = true;
                 Expect(await second.Core.ExecuteScriptAsync("theme==='pokemon' && getComputedStyle(group).visibility==='hidden'") == "true",
                     "shared theme with one widget group");
+                var both = new List<WallpaperEngine.Area> { live[0], new WallpaperEngine.Area(other.bounds, 101) };
+                ApplyWallpapers(sandbox.Handle,both);
+                GraphicsReset();
+                GraphicsReset();
+                ApplyWallpapers(sandbox.Handle,empty);
+                ApplyWallpapers(sandbox.Handle,both);
+                await WaitFor("!externalWallpaper && $('#wallpaperMode [data-mode=auto]').textContent==='重试跟随'");
+                Expect(other.wallpaper == "fallback" && view.wallpaper == "fallback",
+                    "reset during window loss protects both screens");
+                await Js("$('#wallpaperMode [data-mode=auto]').click()");
+                await Task.Delay(100);
+                ApplyWallpapers(sandbox.Handle,both);
+                await WaitFor("externalWallpaper && $('#wallpaperSource').textContent==='Wallpaper Engine'");
+                Expect(other.wallpaper == "fallback", "manual retry only affects selected display");
+                await second.Core.ExecuteScriptAsync("$('#wallpaperMode [data-mode=system]').click()");
+                await Task.Delay(100);
+                GraphicsReset();
+                ApplyWallpapers(sandbox.Handle,both);
+                Expect(other.wallpaper == "system" && view.wallpaper == "fallback", "manual system wallpaper survives reset");
+                await Js("$('#wallpaperMode [data-mode=theme]').click()");
+                await Task.Delay(100);
+                GraphicsReset();
+                ApplyWallpapers(sandbox.Handle,both);
+                Expect(view.wallpaper == "theme" && other.wallpaper == "system", "fixed theme survives reset");
                 await second.Core.ExecuteScriptAsync("selectTheme('stage')");
-                await WaitFor("theme==='stage'");
+                // 可见的副屏会异步切换主题，等布局也切换后再拖动组件。
+                await WaitFor("document.body.dataset.theme==='stage'", second);
+                await WaitFor("document.body.dataset.theme==='stage'");
                 Expect(await Js("return read('theme')==='stage'") == "true", "secondary theme reaches primary");
                 MoveWidgets(new Point(-960, 540), 0, 0, true);
                 await WaitFor("read('widgetDisplay')==='other' && getComputedStyle(group).visibility==='hidden'");

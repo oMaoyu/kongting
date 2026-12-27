@@ -1,14 +1,65 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Eventing.Reader;
 using System.Drawing;
+using System.Linq;
 using System.IO;
 using System.Runtime.InteropServices;
 
 internal static class WallpaperEngine
 {
-    internal static List<Rectangle> ActiveAreas()
+    internal struct Area
     {
-        var areas = new List<Rectangle>();
+        internal readonly Rectangle bounds;
+        internal readonly int processId;
+
+        internal Area(Rectangle bounds, int processId)
+        {
+            this.bounds = bounds;
+            this.processId = processId;
+        }
+    }
+
+    internal static IDisposable WatchResets(Action reset)
+    {
+        // 只订阅启动后的驱动恢复事件。系统日志不可用时仍由 WebView2 通知。
+        const string query = "*[System[(Provider[@Name='Display'] and EventID=4101) or " +
+            "(Provider[@Name='nvlddmkm'] and EventID=153)]]";
+        EventLogWatcher watcher = null;
+        try
+        {
+            watcher = new EventLogWatcher(new EventLogQuery("System", PathType.LogName, query));
+            watcher.EventRecordWritten += (s, e) => {
+                using (var record = e.EventRecord)
+                {
+                    if (record == null) return;
+                    try
+                    {
+                        if (IsResetEvent(record.Id, record.Properties.Select(p => p.Value))) reset();
+                    }
+                    catch (EventLogException) { }
+                }
+            };
+            watcher.Enabled = true;
+            return watcher;
+        }
+        catch (EventLogException) { }
+        catch (UnauthorizedAccessException) { }
+        catch (System.Security.SecurityException) { }
+        if (watcher != null) watcher.Dispose();
+        return null;
+    }
+
+    internal static bool IsResetEvent(int id, IEnumerable<object> values)
+    {
+        // NVIDIA 的 153 也包含一般错误，只有明确的 TDR 通知才触发回退。
+        return id == 4101 || (id == 153 && values.OfType<string>().Any(
+            value => value.IndexOf("TDR occurred", StringComparison.OrdinalIgnoreCase) >= 0));
+    }
+
+    internal static List<Area> ActiveAreas()
+    {
+        var areas = new List<Area>();
         IntPtr shell = GetShellWindow();
         if (shell == IntPtr.Zero) return areas;
         Collect(shell, areas);
@@ -19,7 +70,7 @@ internal static class WallpaperEngine
         return areas;
     }
 
-    private static void Collect(IntPtr host, List<Rectangle> areas)
+    private static void Collect(IntPtr host, List<Area> areas)
     {
         int owner;
         GetWindowThreadProcessId(host, out owner);
@@ -30,7 +81,7 @@ internal static class WallpaperEngine
             if (pid == owner || pid == self) return true;
             Rect r;
             if (GetWindowRect(window, out r) && IsRenderer(DockWindows.ImagePath(pid)))
-                areas.Add(Rectangle.FromLTRB(r.left, r.top, r.right, r.bottom));
+                areas.Add(new Area(Rectangle.FromLTRB(r.left, r.top, r.right, r.bottom), pid));
             return true;
         }, IntPtr.Zero);
     }
