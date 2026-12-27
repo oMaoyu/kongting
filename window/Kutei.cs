@@ -14,7 +14,7 @@ using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyTitle("空庭")]
 [assembly: AssemblyProduct("空庭")]
-[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyVersion("1.3.2.0")]
 
 internal sealed partial class Kutei : Form
 {

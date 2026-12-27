@@ -84,7 +84,7 @@ internal sealed partial class Kutei
         chatAlerts[pid] = now;
         PublishChatAlerts();
         if (prefs.island && !savingPower && scene != "game" && !FullScreen.Covers(taskbar.Foreground, Screen.FromPoint(Cursor.Position).Bounds))
-            island.Flash(ThemeAt(Cursor.Position), app, "有新消息  ·  点击打开", () => OpenChat(pid, banner ? IntPtr.Zero : window));
+            island.Flash(ThemeAt(Cursor.Position), app, "有新消息  ·  点击打开", () => OpenChat(pid, banner ? IntPtr.Zero : window), chat: true);
     }
 
     private void PublishChatAlerts()

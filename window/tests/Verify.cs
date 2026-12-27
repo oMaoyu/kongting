@@ -71,6 +71,18 @@ internal sealed partial class Kutei
     private Search.Result invoked;
     private string gameAction;
 
+    [System.Runtime.InteropServices.DllImport("user32")]
+    private static extern IntPtr WindowFromPoint(Point point);
+
+    private void CheckIsland(Screen screen)
+    {
+        var center = new Point(island.Left + island.Width / 2, island.Top + island.Height / 2);
+        Console.WriteLine("QQ island primary=" + screen.Primary + " visible=" + island.Visible +
+            " opacity=" + island.Opacity + " bounds=" + island.Bounds);
+        Expect(island.Visible && island.Opacity == 1 && screen.WorkingArea.Contains(island.Bounds)
+            && WindowFromPoint(center) == island.Handle, "chat island visible on " + screen.DeviceName);
+    }
+
     private void Expect(bool ok, string label)
     {
         if (!ok) throw new InvalidOperationException("FAIL " + label);
@@ -240,12 +252,33 @@ internal sealed partial class Kutei
             bar.Show();
             prefs.island = false;
             Expect(StartChatAlerts(), "chat shell and window notifications registered");
+            bool checkIsland = Environment.GetEnvironmentVariable("KUTEI_TEST_CHAT_ISLAND") == "1";
             foreach (var entry in chatEntries)
             {
                 long handle;
                 if (!Int64.TryParse(entry.id.Split(':').Last(), out handle)) continue;
                 var source = new IntPtr(handle);
+                prefs.island = checkIsland && ChatName(entry.path) == "QQ";
+                var screen = Screen.FromPoint(Cursor.Position);
                 ChatShellEvent(0x8006, source);
+                if (prefs.island)
+                {
+                    checkIsland = false;
+                    await Task.Delay(800);
+                    CheckIsland(screen);
+                    foreach (var target in Screen.AllScreens.Where(s => s.DeviceName != screen.DeviceName))
+                    {
+                        island.FollowChat(target.WorkingArea.Location);
+                        await Task.Delay(250);
+                        CheckIsland(target);
+                    }
+                    var secondary = Screen.AllScreens.FirstOrDefault(s => !s.Primary) ?? screen;
+                    island.FollowChat(secondary.WorkingArea.Location);
+                    await Task.Delay(7300);
+                    CheckIsland(secondary);
+                    await Task.Delay(3200);
+                    Expect(!island.Visible && chatAlerts.ContainsKey(entry.pid), "chat dot remains after island fades");
+                }
                 Expect(chatAlerts.ContainsKey(entry.pid), "chat flash routed to " + ChatName(entry.path));
                 ChatShellEvent(4, source);
                 Expect(!chatAlerts.ContainsKey(entry.pid), "chat activation clears marker");

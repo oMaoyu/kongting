@@ -9,7 +9,8 @@ internal sealed class Island : Form
     private string tag, message;
     private Color accent;
     private Action click;
-    private bool leaving;
+    private bool leaving, followChat;
+    private Rectangle screenBounds;
     private int end;
     private float scale;
 
@@ -39,16 +40,35 @@ internal sealed class Island : Form
         get { var cp = base.CreateParams; cp.ExStyle |= 0x08000080; return cp; }
     }
 
-    public void Flash(string theme, string label, string value, Action open = null)
+    public void Flash(string theme, string label, string value, Action open = null, bool chat = false)
     {
         if (Visible && click != null && open == null) return;
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+        followChat = chat;
         tag = label;
         message = value;
         click = open;
         Cursor = open == null ? Cursors.Default : Cursors.Hand;
         BackColor = ColorTranslator.FromHtml(theme == "pokemon" ? "#162d45" : theme == "stage" ? "#311925" : "#1d211f");
         accent = ColorTranslator.FromHtml(theme == "steins" ? "#ffb466" : "#ffdd69");
+        Place(Screen.FromPoint(Cursor.Position));
+        leaving = false;
+        if (!Visible) { Opacity = 0; Show(); }
+        Invalidate();
+        fade.Interval = 16;
+        fade.Start();
+    }
+
+    internal void FollowChat(Point pointer)
+    {
+        if (!Visible || !followChat || screenBounds.Contains(pointer)) return;
+        Place(Screen.FromPoint(pointer));
+        Invalidate();
+    }
+
+    private void Place(Screen screen)
+    {
+        screenBounds = screen.Bounds;
+        var area = screen.WorkingArea;
         scale = (float)Surface.ScaleAt(area.Location, Handle);
         int width = Math.Min(area.Width-20,(int)((click != null ? 404 : 310)*scale)), height = (int)(54*scale);
         end = area.Top + (int)(10*scale);
@@ -60,11 +80,6 @@ internal sealed class Island : Form
             path.CloseFigure();
             Region = new Region(path);
         }
-        leaving = false;
-        if (!Visible) { Opacity = 0; Show(); }
-        Invalidate();
-        fade.Interval = 16;
-        fade.Start();
     }
 
     protected override void OnPaint(PaintEventArgs e)

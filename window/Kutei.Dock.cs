@@ -57,6 +57,7 @@ internal sealed partial class Kutei
             if (lastPointer != point) { lastPointer = point; idleAt = now.AddSeconds(2); }
             int interval = savingPower ? 250 : now > idleAt && !dock.Visible && !shelf.Visible ? 110 : 40;
             if (edgeTimer.Interval != interval) edgeTimer.Interval = interval;
+            island.FollowChat(point);
             CheckEdge(point);
         };
     }
