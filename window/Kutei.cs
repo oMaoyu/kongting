@@ -14,7 +14,7 @@ using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyTitle("空庭")]
 [assembly: AssemblyProduct("空庭")]
-[assembly: AssemblyVersion("1.3.2.0")]
+[assembly: AssemblyVersion("1.3.3.0")]
 
 internal sealed partial class Kutei : Form
 {
@@ -444,7 +444,7 @@ internal sealed partial class Kutei : Form
         var token = pending.Token;
         var matches = await Task.Run(() => search.Find(query, token), token);
         if (token.IsCancellationRequested || mode != "search") return;
-        bool deferred = matches.Count != 0 && matches[0].exactShortcut;
+        bool deferred = matches.Count != 0 && matches[0].kind != "web" && matches[0].exactShortcut;
         if (deferred)
         {
             results = new List<Search.Result> { matches[0] };
@@ -607,6 +607,19 @@ internal sealed partial class Kutei : Form
 
     private void UseResult(Search.Result item, string action)
     {
+        if (item.kind == "web")
+        {
+            if (action != "open" || item.path.Length == 0) return;
+            try
+            {
+                var start = WebSearch.Launch(item);
+                if (start == null) { Report("暂不支持此浏览器，请在「别名」中添加网站搜索"); return; }
+                Process.Start(start);
+                HidePanel();
+            }
+            catch (Exception) { Report("无法打开搜索，请检查默认浏览器设置"); }
+            return;
+        }
         if (item.kind == "game")
         {
             if (action == "open" || action == "locate") OpenGame(item.steamId, action == "locate");

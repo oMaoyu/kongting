@@ -191,7 +191,7 @@ internal sealed class GitProcess
     }
 
     // Windows 的 argv 规则要求双写引号前和结尾的反斜杠。
-    static string Quote(string value)
+    internal static string Quote(string value)
     {
         var b = new StringBuilder("\"");
         int slashes = 0;

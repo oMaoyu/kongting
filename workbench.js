@@ -174,6 +174,7 @@ const workbench = (() => {
     if (msg.type === "aliasError") { $("#aliasError").textContent = msg.message; key.focus(); return; }
     const all = msg.type === "aliasList";
     if (!dialog.open) aliasList = all;
+    $("#aliasSite").hidden = !all;
     $("#aliasEntries").hidden = !all;
     $("#aliasForm").hidden = all;
     if (all) {
@@ -186,7 +187,9 @@ const workbench = (() => {
       }));
       if (!msg.items.length) $("#aliasEntries").textContent = "选中一条搜索结果，按 F2 设置别名。";
     } else {
-      $("#aliasName").textContent = msg.name;
+      $("#aliasUrl").hidden = msg.template == null;
+      $("#aliasUrl").value = msg.template || "";
+      $("#aliasName").textContent = msg.template == null ? msg.name : "网站搜索 · 用 {q} 代表关键词";
       $("#aliasRemove").hidden = !msg.key;
       $("#aliasError").textContent = "";
       key.value = msg.key;
@@ -207,12 +210,13 @@ const workbench = (() => {
   }
   $("#deskAlias").onclick = () => run("aliasProject");
   $("#deskAliases").onclick = () => send("aliasList");
+  $("#aliasSite").onclick = () => send("aliasSite");
   $("#aliasClose").onclick = () => dialog.close();
   $("#aliasBack").onclick = () => aliasList ? send("aliasList") : dialog.close();
   $("#aliasForm").onsubmit = e => {
     e.preventDefault();
     if (!key.value.trim()) { $("#aliasError").textContent = "请输入别名"; return; }
-    send("aliasSave",{key:key.value});
+    send("aliasSave",{key:key.value,template:$("#aliasUrl").value});
   };
   $("#aliasRemove").onclick = () => send("aliasSave",{key:""});
   dialog.onclose = () => { if (mode === "desk" || mode === "search") query.focus(); };

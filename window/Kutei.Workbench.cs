@@ -35,7 +35,17 @@ internal sealed partial class Kutei
             var before = book.shortcuts;
             try
             {
-                book.shortcuts = search.ChangeShortcut(before, aliasTarget, (string)data["key"]);
+                string key = (string)data["key"];
+                var target = aliasTarget;
+                var links = before;
+                if (target.kind == "web" && key.Length != 0)
+                {
+                    links = before.Where(a => !a.Is("web", "", target.path)).ToArray();
+                    target = WebSearch.Site((string)data["template"]);
+                    if (links.Any(a => a.Is("web", "", target.path)))
+                        throw new ArgumentException("此网站搜索已绑定，请直接修改原别名");
+                }
+                book.shortcuts = search.ChangeShortcut(links, target, key);
                 book.Write(BookFile);
             }
             catch (Exception e)
@@ -49,7 +59,8 @@ internal sealed partial class Kutei
             Send(new { type = "aliasChanged" });
             return;
         }
-        if (action == "aliasExisting")
+        if (action == "aliasSite") aliasTarget = new Search.Result { kind = "web", name = "添加网站搜索", path = "" };
+        else if (action == "aliasExisting")
         {
             var link = Array.Find(book.shortcuts, a => a.key == (string)data["key"]);
             if (link == null) return;
@@ -64,7 +75,7 @@ internal sealed partial class Kutei
         else if (action == "aliasResult" && mode == "search") aliasTarget = results[(int)data["id"]];
         else return;
         var current = Array.Find(book.shortcuts, a => a.Is(aliasTarget.kind, aliasTarget.name, aliasTarget.path));
-        Send(new { type = "aliasForm", name = aliasTarget.name, key = current == null ? "" : current.key });
+        Send(new { type = "aliasForm", name = aliasTarget.name, template = aliasTarget.kind == "web" ? aliasTarget.path : null, key = current == null ? "" : current.key });
     }
 
     private async Task DeskMessage(string action, Dictionary<string,object> data)

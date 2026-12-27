@@ -56,7 +56,9 @@
 #aliasEntries svg { margin-left: auto; }
 #aliasForm { display: block; margin: 0; }
 #aliasName { display: block; color: var(--sub); font-size: 13px; margin: 14px 0 8px; }
-#aliasKey { display: block; width: 100%; padding: 9px 12px; user-select: text; border-radius: 8px; background: #0002; border: 1px solid var(--accent); outline: 0; }
+#aliasSite { margin-top: 12px; padding: 6px 10px; color: var(--accent); }
+#aliasUrl { margin-top: 8px; font-size: 13px; }
+#aliasKey, #aliasUrl { display: block; width: 100%; padding: 9px 12px; user-select: text; border-radius: 8px; background: #0002; border: 1px solid var(--accent); outline: 0; }
 #aliasError { color: #ffaba4; font-size: 12px; min-height: 27px; padding-top: 5px; }
 #aliasForm > div:last-child { display: flex; gap: 9px; }
 #aliasBack { margin-left: auto; }

@@ -128,10 +128,12 @@
   </div>
   <dialog id="aliasDialog">
     <div class="deskTitle"><strong>搜索别名</strong><button id="aliasClose" aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+    <button id="aliasSite" hidden>＋ 添加网站搜索</button>
     <div id="aliasEntries"></div>
     <form id="aliasForm" hidden>
       <label for="aliasKey" id="aliasName"></label>
       <input id="aliasKey" autocomplete="off" spellcheck="false" maxlength="20" placeholder="输入别名，例如 fw">
+      <input id="aliasUrl" hidden autocomplete="off" spellcheck="false" aria-label="搜索网址，用 {q} 代表关键词" placeholder="https://example.com/search?q={q}">
       <div id="aliasError" role="alert"></div>
       <div><button type="button" id="aliasRemove">移除别名</button><button type="button" id="aliasBack">取消</button><button type="submit" id="aliasSave">保存</button></div>
     </form>

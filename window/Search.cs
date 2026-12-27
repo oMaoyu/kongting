@@ -11,7 +11,7 @@ internal sealed partial class Search
         public int id;
         public bool pinned;
         public bool? dockPinned;
-        internal string executable;
+        internal string executable, template;
         public string name, path, kind, alias;
         internal uint steamId;
         internal int score;
@@ -83,6 +83,13 @@ internal sealed partial class Search
         var best = new List<Result>();
         string input = query.Trim();
         var shortcuts = Shortcuts;
+        var web = WebSearch.MatchShortcut(input, shortcuts);
+        if (web != null)
+        {
+            web.score = AliasScore;
+            best.Add(web);
+            return best;
+        }
         var shortcut = shortcuts.FirstOrDefault(a => a.key.Equals(input, StringComparison.OrdinalIgnoreCase));
         if (shortcut != null)
             Add(best, AliasScore, shortcut.name, shortcut.path, shortcut.kind);

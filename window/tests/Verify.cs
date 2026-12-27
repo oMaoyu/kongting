@@ -534,6 +534,15 @@ internal sealed partial class Kutei
         Expect(query("恢复现场")[0].path == "resume", "resume command");
         Expect(query("wifi")[0].exactShortcut && query("wifi")[0].path == "wifi", "early command result");
         Expect(!query("git").Any(r => r.kind == "command" && r.path == "review"), "disabled review hidden");
+        var web = query("  SS   空庭 C++ & #1  ");
+        Expect(web.Count == 1 && web[0].kind == "web" && web[0].path == "空庭 C++ & #1" && web[0].exactShortcut, "default browser search");
+        Expect(query("ss ")[0].path == "" && !query("gh demo").Any(r => r.kind == "web")
+            && !query("ssh demo").Any(r => r.kind == "web"), "search requires a keyword and an enabled prefix");
+        var start = WebSearch.Launch(web[0]);
+        Console.WriteLine("HTTPS search handler: " + (start == null ? "unsupported" : Path.GetFileName(start.FileName)));
+        Expect(WebSearch.Browser("chrome.exe", web[0].path).Arguments == "\"? 空庭 C++ & #1\""
+            && WebSearch.Browser("firefox.exe", "two words").Arguments == "-search \"two words\""
+            && WebSearch.Browser("other.exe", "test") == null, "browser search arguments");
         var random = new Random(78);
         string[] words = {"WiFi","git","demo","main.go","服务端","空庭","userInfo","game_test.go","yX","shared"};
         for (int i = 0; i < 5000; i++)
@@ -618,6 +627,29 @@ internal sealed partial class Kutei
         await Js("$('#aliasRemove').click()");
         await WaitFor("!$('#aliasDialog').open");
         Expect(ProjectBook.Read(BookFile).shortcuts.Length == 0, "alias removal");
+        invoked = null;
+        await Js("query.value='ss 空庭 C++';query.dispatchEvent(new Event('input'));query.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+        await WaitFor("list.firstElementChild?.dataset.kind==='web'");
+        await Task.Delay(100);
+        Expect(invoked != null && invoked.kind == "web" && invoked.path == "空庭 C++", "Enter submits only the web query");
+        await Js("send('aliasList')");
+        await WaitFor("$('#aliasDialog').open && !$('#aliasSite').hidden");
+        await Js("$('#aliasSite').click()");
+        await WaitFor("!$('#aliasUrl').hidden");
+        await Js("$('#aliasKey').value='gh';$('#aliasUrl').value='file:///{q}';$('#aliasSave').click()");
+        await WaitFor("$('#aliasError').textContent.includes('https')");
+        await Js("$('#aliasKey').value='ss';$('#aliasUrl').value='https://github.com/search?q={q}';$('#aliasSave').click()");
+        await WaitFor("$('#aliasError').textContent.includes('默认浏览器')");
+        await Js("$('#aliasKey').value='gh';$('#aliasSave').click()");
+        await WaitFor("$('#aliasEntries button') && !$('#aliasSite').hidden");
+        Expect(ProjectBook.Read(BookFile).shortcuts.Single().key == "gh" &&
+            WebSearch.Launch(query("gh 空庭 C++ & #1").Single()).FileName == "https://github.com/search?q=%E7%A9%BA%E5%BA%AD%20C%2B%2B%20%26%20%231", "website alias and URL encoding");
+        await Js("$('#aliasEntries button').click()");
+        await WaitFor("!$('#aliasUrl').hidden && $('#aliasKey').value==='gh'");
+        await Js("$('#aliasRemove').click()");
+        await WaitFor("!$('#aliasEntries button') && !$('#aliasSite').hidden");
+        await Js("$('#aliasClose').click()");
+        Expect(!query("gh demo").Any(r => r.kind == "web"), "website alias removal");
         await Js("show('scenes')");
         await WaitFor("!$('#sceneResume').hidden");
         await CapturePanel("scene");

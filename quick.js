@@ -279,7 +279,7 @@ function makeRow(item) {
   const art = document.createElement(item.thumb ? "img" : "div");
   art.className = "art " + item.kind;
   if (item.thumb) art.src = item.thumb;
-  else art.append(glyph(({files:"folder",workspace:"project",deskProject:"desk",editor:"activity",source:"file",content:"search",textTool:"text",reminder:"notify"})[item.kind] || item.kind));
+  else art.append(glyph(({files:"folder",workspace:"project",deskProject:"desk",editor:"activity",source:"file",content:"search",web:"search",textTool:"text",reminder:"notify"})[item.kind] || item.kind));
   const info = document.createElement("div");
   info.className = "info";
   const name = document.createElement("div"), detail = document.createElement("div");
@@ -291,6 +291,7 @@ function makeRow(item) {
     if (hint?.color) { art.style.background = hint.color; art.replaceChildren(); }
     detail.textContent = (hint?.label || kinds[item.kind]) + " · " + item.time;
   }
+  else if (item.kind === "web") detail.textContent = item.path || "输入 " + item.alias + " 空格 关键词";
   else if (item.kind === "deskProject") detail.textContent = "项目工作台  ·  " + item.path;
   else if (item.kind === "editor") detail.textContent = "在编辑器打开  ·  " + item.path;
   else if (item.kind === "workspace") detail.textContent = "打开开发项目  ·  " + item.path;
@@ -350,6 +351,7 @@ function makeRow(item) {
                action(item, "locate", "folder", "打开所在文件夹 (Ctrl+Enter)"));
   }
   row.onclick = event => {
+    if (item.kind === "web" && !item.path) { query.value = item.alias + " "; query.focus(); return; }
     if (event.detail >= 2) return;
     if (item.kind !== "content") { send(clip ? "copy" : "open", { id: item.id }); return; }
     readingContent = true;

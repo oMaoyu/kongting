@@ -27,6 +27,7 @@ internal sealed partial class Search
         if (key.Length == 0) return others.ToArray();
         if (!Regex.IsMatch(key, @"^\p{L}[\p{L}\d_-]{0,19}$"))
             throw new ArgumentException("以字母或汉字开头，最多 20 位，可用数字、- 和 _");
+        if (key == "ss") throw new ArgumentException("ss 已用于默认浏览器搜索");
         var conflict = others.Find(a => a.key == key);
         if (conflict != null) throw new ArgumentException("这个别名已用于「" + conflict.name + "」");
         var match = new Match(key);
