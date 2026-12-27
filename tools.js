@@ -85,7 +85,7 @@ const utilityPanel = (() => {
     body.append(grid);
     for (const [op,name,enabled,description] of [
       ["privacy","隐私模式",data.privacyMode,"隐藏便签、贴图和提醒，暂停剪贴板记录"],
-      ["island","灵动岛",data.island,"切歌、音量和输出设备变化"],
+      ["island","灵动岛",data.island,"微信与 QQ 消息、切歌、音量和输出设备变化"],
       ["snap","窗口吸附",data.snap,"按住 Shift 拖到屏幕两侧或四角"]
     ]) {
       const r = row(name,description), toggle = button("",()=>trigger(op),null,"switcher");

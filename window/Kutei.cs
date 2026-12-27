@@ -14,7 +14,7 @@ using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyTitle("空庭")]
 [assembly: AssemblyProduct("空庭")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
 
 internal sealed partial class Kutei : Form
 {
@@ -111,6 +111,7 @@ internal sealed partial class Kutei : Form
             DayChanged();
             RefreshIndex();
             StartUtilities();
+            StartChatAlerts();
         }
         catch (Exception error)
         {
@@ -681,6 +682,8 @@ internal sealed partial class Kutei : Form
     protected override void WndProc(ref Message m)
     {
         base.WndProc(ref m);
+        if (m.Msg == shellMessage && shellMessage != 0 && shownCallback != null)
+            ChatShellEvent(m.WParam.ToInt32(), m.LParam);
         if (m.Msg == taskbarCreated && taskbarCreated != 0) taskbar.ExplorerRestarted();
         if (m.Msg == 0x0312 && !snipping)
         {
@@ -726,6 +729,7 @@ internal sealed partial class Kutei : Form
             SaveSession();
             sessionTimer.Dispose();
             edgeTimer.Dispose();
+            StopChatAlerts();
             StopUtilities();
             DisposeDisplays();
             StopWorkNotices();

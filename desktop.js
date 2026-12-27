@@ -569,7 +569,7 @@ audio.onplay = audio.onpause = () => {
   }
 };
 function playButton(playing) {
-  icon($("#playPause"), playing ? "pause" : "play");
+  icon($("#playPause"), playing == null ? "playToggle" : playing ? "pause" : "play");
   $("#playPause").ariaLabel = playing == null ? "播放或暂停" : playing ? "暂停" : "播放";
 }
 

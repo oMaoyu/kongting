@@ -79,6 +79,8 @@ internal sealed partial class Kutei
         if (privacyMode)
         {
             shelf.HideShelf();
+            chatAlerts.Clear();
+            PublishChatAlerts();
             concealed.AddRange(shots.Where(s => s.Visible));
             foreach (var pin in concealed) pin.Hide();
         }

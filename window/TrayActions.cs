@@ -9,8 +9,12 @@ internal static class TrayActions
 {
     public static bool Invoke(TrayCatalog catalog, string id, bool context)
     {
-        var entries = catalog.Read();
-        var selected = entries.FirstOrDefault(e => e.id == id);
+        return Invoke(catalog.Read(), e => e.id == id, context);
+    }
+
+    internal static bool Invoke(List<TrayCatalog.Entry> entries, Func<TrayCatalog.Entry, bool> matches, bool context)
+    {
+        var selected = entries.FirstOrDefault(matches);
         if (selected == null) return false;
         var group = entries.Where(e => e.promoted == selected.promoted).ToList();
         var target = Find(group, selected);

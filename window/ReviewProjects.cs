@@ -100,6 +100,34 @@ internal static class ReviewProjects
             name = Path.GetFileName(file) + " · 第 " + line + " 行，第 " + col + " 列", score = 2500 };
     }
 
+    internal enum Scope { None, Workspace, Commits }
+
+    internal static Scope ForTurn(string repo, string folder, long since, long until)
+    {
+        var git = new GitProcess(repo, CancellationToken.None);
+        bool timed = since > 0 && until >= since;
+        if (timed && git.Optional("rev-parse", "--verify", "--quiet", "HEAD").Length > 0)
+        {
+            var relative = folder.Substring(repo.Length).TrimStart('\\').Replace('\\', '/');
+            var changed = git.Read("log", "--since=@" + since, "--until=@" + until, "--format=", "--name-only",
+                "--diff-merges=first-parent", "--", relative.Length == 0 ? "." : relative);
+            if (changed.Trim().Length > 0) return Scope.Commits;
+        }
+        var filter = new WorkspaceFilter(new Dictionary<string,object>(), WorkspaceFilter.ReadMaterials(RepoCatalog.Profile));
+        string branch;
+        foreach (string path in GitReader.WorkspacePaths(git, filter, out branch))
+        {
+            string file = Path.Combine(repo, path.Replace('/', '\\'));
+            if (!InFolder(file, folder)) continue;
+            if (!timed) return Scope.Workspace;
+            // 删除后文件不再有时间戳，使用所在目录的变更时间。
+            var modified = File.GetLastWriteTimeUtc(File.Exists(file) ? file : Path.GetDirectoryName(file));
+            long stamp = new DateTimeOffset(modified).ToUnixTimeSeconds();
+            if (stamp >= since && stamp <= until) return Scope.Workspace;
+        }
+        return Scope.None;
+    }
+
     internal static string Repository(string folder)
     {
         return (projects ?? new string[0]).Where(p => InFolder(folder, p))

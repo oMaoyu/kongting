@@ -59,8 +59,15 @@ internal sealed class GitReader
 
     internal static object Summary(GitProcess git, WorkspaceFilter filter)
     {
+        string branch;
+        var paths = WorkspacePaths(git, filter, out branch);
+        return new { branch, changes = paths.Count };
+    }
+
+    internal static HashSet<string> WorkspacePaths(GitProcess git, WorkspaceFilter filter, out string branch)
+    {
         var records = git.Read("status", "--porcelain=v1", "-z", "-b", "--untracked-files=all").Split('\0');
-        string branch = records[0].Substring(3).Split(new[] { "..." }, StringSplitOptions.None)[0];
+        branch = records[0].Substring(3).Split(new[] { "..." }, StringSplitOptions.None)[0];
         if (branch.StartsWith("HEAD (", StringComparison.Ordinal)) branch = "";
         else if (branch.Contains(" ")) branch = branch.Substring(branch.LastIndexOf(' ') + 1);
         var paths = new HashSet<string>(StringComparer.Ordinal);
@@ -87,7 +94,7 @@ internal sealed class GitReader
             foreach (string path in git.Read(args.ToArray()).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
                 if (!filter.Hidden(path, false)) paths.Add(path);
         }
-        return new { branch, changes = paths.Count };
+        return paths;
     }
 
     static object Refs(GitProcess git, RemoteCache cache)

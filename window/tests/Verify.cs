@@ -138,6 +138,19 @@ internal sealed partial class Kutei
             await Js("window.faults=[];window.onerror=m=>faults.push(m);$('#atmosphere [data-mode=rain]').click();settingsOpen(true)");
             await WaitFor("$('#wallpaperMode [data-mode=auto]').ariaPressed==='true' && !document.hidden");
             await CapturePanel("wallpaper-settings");
+            foreach (var state in new[] {
+                new { playing = (bool?)true, icon = "pause", label = "暂停", title = "A" },
+                new { playing = (bool?)false, icon = "play", label = "播放", title = "A" },
+                new { playing = (bool?)true, icon = "pause", label = "暂停", title = "B" },
+                new { playing = (bool?)null, icon = "playToggle", label = "播放或暂停", title = "B" }
+            })
+            {
+                panel.Core.PostWebMessageAsJson(json.Serialize(new { type = "player", song = new { state.title, state.playing } }));
+                await WaitFor("$('#playPause').ariaLabel==='" + state.label + "' && $('#pick strong').textContent==='" + state.title + "'");
+                Expect(await Js("return $('#playPause use').getAttribute('href')") == json.Serialize("#" + state.icon),
+                    "cloud music playback " + state.title + " " + state.icon);
+            }
+            panel.Core.PostWebMessageAsJson("{\"type\":\"player\",\"song\":null}");
             Expect(await Js("return !externalWallpaper && !$('#original').hidden && settings.scrollWidth<=settings.clientWidth") == "true",
                 "no engine keeps theme and settings fit");
             var before = await Js("return [theme,layout,group.style.cssText,read('startupMode')]");
@@ -209,6 +222,49 @@ internal sealed partial class Kutei
         {
             string command = null;
             await bar.LoadPage(environment, "dock.html", text => command = text);
+            bar.Core.PostWebMessageAsJson("{\"type\":\"chatAlerts\",\"pids\":[42]}");
+            bar.Core.PostWebMessageAsJson("{\"type\":\"tray\",\"left\":0,\"height\":126,\"items\":[{\"id\":\"a\",\"pid\":41,\"name\":\"QQ 1\"},{\"id\":\"b\",\"pid\":42,\"name\":\"QQ 2\"}]}");
+            await Task.Delay(150);
+            Expect(await bar.Core.ExecuteScriptAsync("$('#trayButton').classList.contains('unread') && !$('#trayIcons button').classList.contains('unread') && $('#trayIcons button:last-child').classList.contains('unread')") == "true",
+                "chat alert marks only the receiving QQ instance and tray arrow");
+            bar.Core.PostWebMessageAsJson("{\"type\":\"chatAlerts\",\"pids\":[]}");
+            await Task.Delay(100);
+            Expect(await bar.Core.ExecuteScriptAsync("!document.querySelector('.unread')") == "true", "chat alert clears when opened");
+            bar.Core.PostWebMessageAsJson("{\"type\":\"popupClosed\"}");
+            dock = bar;
+            await UpdateTray();
+            var chatEntries = backgroundApps.Read().Where(e => ChatName(e.path) != null && e.pid != 0).ToList();
+            bar.Location = new Point(-10000,-10000);
+            typeof(Surface).GetField("floating",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(bar, true);
+            desktop = bar;
+            bar.Show();
+            prefs.island = false;
+            Expect(StartChatAlerts(), "chat shell and window notifications registered");
+            foreach (var entry in chatEntries)
+            {
+                long handle;
+                if (!Int64.TryParse(entry.id.Split(':').Last(), out handle)) continue;
+                var source = new IntPtr(handle);
+                ChatShellEvent(0x8006, source);
+                Expect(chatAlerts.ContainsKey(entry.pid), "chat flash routed to " + ChatName(entry.path));
+                ChatShellEvent(4, source);
+                Expect(!chatAlerts.ContainsKey(entry.pid), "chat activation clears marker");
+                prefs.privacy = true;
+                ChatShellEvent(0x8006, source);
+                Expect(!chatAlerts.ContainsKey(entry.pid), "chat disabled in privacy mode");
+                prefs.privacy = false;
+            }
+            StopChatAlerts();
+            prefs.island = true;
+            bar.Hide();
+            desktop = null;
+            popup = "tray";
+            var opening = Stopwatch.StartNew();
+            RefreshPopup();
+            Expect(popupList != null, "tray sends prepared icons without waiting for a new scan");
+            Console.WriteLine("Tray dispatch ms: " + opening.ElapsedMilliseconds);
+            ClosePopup();
+            dock = null;
             await bar.Core.ExecuteScriptAsync("document.querySelector('[data-action=shelf]').click()");
             await Task.Delay(100);
             Expect(command != null && command.Contains("shelf"), "dock opens shelf");
@@ -346,6 +402,32 @@ internal sealed partial class Kutei
     internal async Task VerifyWorkbench()
     {
         VerifyMove();
+        if (RepoCatalog.GitInstalled)
+        {
+            var sample = Directory.CreateDirectory(Path.Combine(home, "notice-repo")).FullName;
+            var git = new GitProcess(sample, CancellationToken.None);
+            git.Read("init", "--quiet");
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            Expect(ReviewProjects.ForTurn(sample, sample, now - 5, now + 60) == ReviewProjects.Scope.None, "no review for empty repository");
+            var file = Path.Combine(sample, "example.cs");
+            File.WriteAllText(file, "class Example {}");
+            Expect(ReviewProjects.ForTurn(sample, sample, now - 5, now + 60) == ReviewProjects.Scope.Workspace, "review new file");
+            Expect(ReviewProjects.ForTurn(sample, sample, now - 120, now - 60) == ReviewProjects.Scope.None, "skip unrelated change outside turn");
+            git.Read("add", "example.cs");
+            Expect(ReviewProjects.ForTurn(sample, sample, now - 5, now + 60) == ReviewProjects.Scope.Workspace, "review staged change");
+            git.Read("-c","user.name=Kutei Test","-c","user.email=test@example.invalid","-c","core.hooksPath=NUL",
+                "commit","--no-gpg-sign","-qm","sample");
+            Expect(ReviewProjects.ForTurn(sample, sample, now - 5, now + 60) == ReviewProjects.Scope.Commits, "review committed changes in turn");
+            Expect(ReviewProjects.ForTurn(sample, sample, now - 120, now - 60) == ReviewProjects.Scope.None, "no review for clean workspace outside commit period");
+            File.AppendAllText(file, "\nclass Next {}");
+            Expect(ReviewProjects.ForTurn(sample, sample, 0, 0) == ReviewProjects.Scope.Workspace, "review unstaged change without turn timestamps");
+        }
+        Expect(ChatName(@"C:\Apps\Weixin.exe") == "微信" && ChatName("WeChat.exe") == "微信" &&
+            ChatName("QQ.exe") == "QQ" && ChatName("QQMusic.exe") == null, "chat applications only");
+        var area = new Rectangle(-1920,0,1920,1080);
+        Expect(IsChatBanner(new Rectangle(-495,870,480,192),area,1.5) &&
+            !IsChatBanner(new Rectangle(-1500,200,480,192),area,1.5) &&
+            !IsChatBanner(new Rectangle(-976,40,960,1024),area,1.5), "chat popup location and DPI");
         var liveTray = new TrayCatalog().Read();
         Expect(liveTray.Select(e => e.id).Distinct().Count() == liveTray.Count, "unique live tray action IDs");
         var promoted = liveTray.Where(e => e.promoted).ToList();

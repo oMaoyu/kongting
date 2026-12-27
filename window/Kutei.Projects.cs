@@ -131,13 +131,14 @@ internal sealed partial class Kutei
         catch (Exception) { Report("无法打开开发项目，请检查编辑器和目录。"); }
     }
 
-    private async void ReviewWork(CodexActivity.Entry entry)
+    private async void ReviewWork(CodexActivity.Entry entry, bool duringTurn = true)
     {
         try
         {
             string repo = await ProjectRepository(entry.folder);
             if (repo == null) { Report("未找到对应仓库，请先将项目拖入 Git 审阅。"); return; }
-            ReviewProjects.Open(repo, entry.started, entry.completed);
+            if (duringTurn) ReviewProjects.Open(repo, entry.started, entry.completed);
+            else ReviewProjects.Open(repo);
             if (mode == "activity") HidePanel();
         }
         catch (Exception) { Report("无法打开 Git 审阅。"); }

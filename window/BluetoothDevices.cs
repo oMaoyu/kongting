@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 
 internal sealed class BluetoothDevices
@@ -69,34 +68,20 @@ internal sealed class BluetoothDevices
     }
 
     private static readonly Type RadioType = Type.GetType("Windows.Devices.Radios.Radio, Windows.Devices.Radios, ContentType=WindowsRuntime");
-    private static readonly MethodInfo AsTask = Type.GetType(
-        "System.WindowsRuntimeSystemExtensions, System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089")
-        .GetMethods().First(m => m.Name == "AsTask" && m.IsGenericMethod && m.GetGenericArguments().Length == 1
-            && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.Name.StartsWith("IAsyncOperation"));
-
-    // .NET Framework 内置 WinRT 投影，沿用现有构建方式，不额外分发 Windows SDK。
-    private static async Task<object> InvokeAsync(MethodInfo method, object instance, params object[] args)
-    {
-        var operation = method.Invoke(instance, args);
-        var task = (Task)AsTask.MakeGenericMethod(method.ReturnType.GetGenericArguments()).Invoke(null, new[] { operation });
-        await task;
-        return task.GetType().GetProperty("Result").GetValue(task);
-    }
-
     private static async Task<object> Radio()
     {
-        var radios = (IEnumerable)await InvokeAsync(RadioType.GetMethod("GetRadiosAsync"), null);
+        var radios = (IEnumerable)await WinRT.InvokeAsync(RadioType.GetMethod("GetRadiosAsync"), null);
         return radios.Cast<object>().FirstOrDefault(r => RadioType.GetProperty("Kind").GetValue(r).ToString() == "Bluetooth");
     }
 
     internal static async Task<bool> SetRadio(bool enabled)
     {
-        var access = await InvokeAsync(RadioType.GetMethod("RequestAccessAsync"), null);
+        var access = await WinRT.InvokeAsync(RadioType.GetMethod("RequestAccessAsync"), null);
         if (access.ToString() != "Allowed") return false;
         var radio = await Radio();
         if (radio == null) return false;
         var state = Enum.Parse(RadioType.GetProperty("State").PropertyType, enabled ? "On" : "Off");
-        return (await InvokeAsync(RadioType.GetMethod("SetStateAsync"), radio, state)).ToString() == "Allowed";
+        return (await WinRT.InvokeAsync(RadioType.GetMethod("SetStateAsync"), radio, state)).ToString() == "Allowed";
     }
 
     internal static async Task<IDisposable> ConnectLowEnergy(Item device)
@@ -104,7 +89,7 @@ internal sealed class BluetoothDevices
         var idType = Type.GetType("Windows.Devices.Bluetooth.BluetoothDeviceId, Windows.Devices.Bluetooth, ContentType=WindowsRuntime");
         var sessionType = Type.GetType("Windows.Devices.Bluetooth.GenericAttributeProfile.GattSession, Windows.Devices.Bluetooth, ContentType=WindowsRuntime");
         var id = idType.GetMethod("FromId").Invoke(null, new object[] { device.deviceId });
-        var session = (IDisposable)await InvokeAsync(sessionType.GetMethod("FromDeviceIdAsync"), null, id);
+        var session = (IDisposable)await WinRT.InvokeAsync(sessionType.GetMethod("FromDeviceIdAsync"), null, id);
         if (session == null) return null;
         try
         {
@@ -130,7 +115,7 @@ internal sealed class BluetoothDevices
         var selector = le.GetMethod("GetDeviceSelectorFromPairingState").Invoke(null, new object[] { true });
         var find = info.GetMethod("FindAllAsync", new[] { typeof(string), typeof(IEnumerable<string>) });
         const string mac = "System.Devices.Aep.DeviceAddress", connected = "System.Devices.Aep.IsConnected", group = "System.Devices.ContainerId";
-        var rows = (IEnumerable)await InvokeAsync(find, null, selector, new[] { mac, connected, group });
+        var rows = (IEnumerable)await WinRT.InvokeAsync(find, null, selector, new[] { mac, connected, group });
         foreach (object entry in rows)
         {
             var properties = (IReadOnlyDictionary<string,object>)info.GetProperty("Properties").GetValue(entry);

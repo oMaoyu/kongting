@@ -58,6 +58,12 @@ nav { gap: 3px; }
 #system #focus { width: 78px; margin-right: 3px; background: var(--hover); }
 #focus svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
 #trayButton { min-width: 30px; }
+#trayButton.unread, #trayIcons button.unread { position: relative; }
+#trayButton.unread::after, #trayIcons button.unread::after {
+  content: ""; position: absolute; top: 4px; right: 2px; width: 8px; height: 8px;
+  border-radius: 50%; background: #ff626b; box-shadow: 0 0 0 2px var(--base);
+}
+#trayIcons button.unread::after { top: 6px; right: calc(50% - 20px); }
 #trayButton svg { transition: transform .24s ease; }
 #system button[aria-expanded=true] { background: var(--hover); }
 #system button[aria-expanded]:active { transform: none; }

@@ -50,12 +50,46 @@ internal sealed class NetEaseMedia
         finally { gate.Release(); }
     }
 
-    private object Dispatch(string action)
+    private object sessionManager;
+
+    private async Task<MediaState> ReadTrack()
+    {
+        var song = client.Read();
+        if (song == null || song.playing.HasValue) return song;
+
+        // 收进托盘后可能只剩窗口标题。只读网易云的会话，避免跟随其他正在播放的应用。
+        const string prefix = "Windows.Media.Control.GlobalSystemMediaTransportControlsSession";
+        const string assembly = ", Windows.Media.Control, ContentType=WindowsRuntime";
+        try
+        {
+            var manager = Type.GetType(prefix + "Manager" + assembly);
+            if (manager == null) return song;
+            if (sessionManager == null)
+                sessionManager = await WinRT.InvokeAsync(manager.GetMethod("RequestAsync"), null);
+            var sessions = (System.Collections.IEnumerable)manager.GetMethod("GetSessions").Invoke(sessionManager, null);
+            var session = Type.GetType(prefix + assembly);
+            foreach (var item in sessions)
+            {
+                var id = (string)session.GetProperty("SourceAppUserModelId").GetValue(item);
+                if (!String.Equals(Path.GetFileName(id), "cloudmusic.exe", StringComparison.OrdinalIgnoreCase)) continue;
+                var getInfo = session.GetMethod("GetPlaybackInfo");
+                var info = getInfo.Invoke(item, null);
+                var state = getInfo.ReturnType.GetProperty("PlaybackStatus").GetValue(info).ToString();
+                if (state == "Playing") song.playing = true;
+                if (state == "Paused" || state == "Stopped") song.playing = false;
+                break;
+            }
+        }
+        catch (Exception) { sessionManager = null; }
+        return song;
+    }
+
+    private async Task<object> Dispatch(string action)
     {
         if (action != "open")
         {
             if (client == null) client = new CloudPlayer();
-            if (action == "read") return new { type = "player", song = client.Read() };
+            if (action == "read") return new { type = "player", song = await ReadTrack() };
             if (!client.Connected) client.Read();
         }
         if (action == "open" || !client.Connected)
@@ -81,6 +115,6 @@ internal sealed class NetEaseMedia
         }
         if (!client.Invoke(action)) throw new InvalidOperationException();
         Thread.Sleep(350);
-        return new { type = "player", song = client.Read() };
+        return new { type = "player", song = await ReadTrack() };
     }
 }

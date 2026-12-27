@@ -133,7 +133,7 @@ internal sealed partial class Kutei
         knownTurns = !QuietWork;
         work = rows.OrderByDescending(row => row.approval).ToArray();
         SendProjectWork(true);
-        if (!QuietWork) ShowWorkNotice();
+        if (!QuietWork) await ShowWorkNotice();
     }
 
     private static string NoticeKey(CodexActivity.Entry row)
@@ -141,7 +141,7 @@ internal sealed partial class Kutei
         return row.approval ? "permission:" + row.turn : row.turn + ":" + row.question;
     }
 
-    private void ShowWorkNotice()
+    private async Task ShowWorkNotice()
     {
         var waiting = work.Where(row => row.state == "waiting").ToArray();
         var keys = waiting.Select(NoticeKey).ToArray();
@@ -162,7 +162,21 @@ internal sealed partial class Kutei
         else
         {
             var done = finished.Dequeue();
-            Action review = Development.ReviewEnabled ? new Action(() => ReviewWork(done)) : null;
+            Action review = null;
+            if (Development.ReviewEnabled && !String.IsNullOrEmpty(done.folder))
+            {
+                var scope = ReviewProjects.Scope.None;
+                try
+                {
+                    var repo = await ProjectRepository(done.folder);
+                    if (repo != null)
+                        scope = await Task.Run(() => ReviewProjects.ForTurn(repo, done.folder, done.started, done.completed));
+                }
+                catch (Exception) { /* Git 不可用时仍然显示会话提醒。 */ }
+                if (IsDisposed || QuietWork) return;
+                if (Development.ReviewEnabled && scope != ReviewProjects.Scope.None)
+                    review = () => ReviewWork(done, scope == ReviewProjects.Scope.Commits);
+            }
             workToast = new WorkToast(theme, done.project, "Codex · 本轮已完成",
                 () => OpenWorkThread(done.id), review);
         }

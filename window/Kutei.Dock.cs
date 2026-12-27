@@ -25,6 +25,10 @@ internal sealed partial class Kutei
     private System.Drawing.Point lastPointer;
     private DateTime idleAt;
     private readonly TrayCatalog backgroundApps = new TrayCatalog();
+    private readonly DockWindows trayIcons = new DockWindows();
+    private Task<object[]> trayScan;
+    private object[] traySnapshot;
+    private DateTime trayUpdated;
     private string popup;
     private int popupLeft, popupHeight;
     private DateTime nextPopupRefresh;
@@ -46,6 +50,7 @@ internal sealed partial class Kutei
         await dock.LoadPage(env, "dock.html", DockMessage);
         dock.Core.Settings.IsPasswordAutosaveEnabled = false;
         LoadPins();
+        WarmTray();
         edgeTimer.Tick += (s, e) => {
             var point = Cursor.Position;
             var now = DateTime.UtcNow;
@@ -169,6 +174,7 @@ internal sealed partial class Kutei
     private void RefreshDock()
     {
         bool opening = !dock.Visible;
+        if (opening && DateTime.UtcNow >= trayUpdated.AddSeconds(3)) WarmTray();
         var items = windows.Read();
         // 匿名对象按字段比较，窗口状态没变时只发送系统读数，省去整组 PNG。
         bool appsChanged = opening || dockItems == null || !items.SequenceEqual(dockItems);
@@ -179,6 +185,36 @@ internal sealed partial class Kutei
         dock.Core.PostWebMessageAsJson(json.Serialize(data));
         dockItems = items;
         refreshDock = DateTime.UtcNow.AddMilliseconds(opening ? 400 : 1300);
+    }
+
+    private async void WarmTray()
+    {
+        try { await UpdateTray(); }
+        catch (Exception) { /* 打开面板时再重读并提示错误。 */ }
+    }
+
+    private async Task UpdateTray()
+    {
+        if (trayScan == null)
+            trayScan = Task.Run(() => backgroundApps.Read()
+                .Where(e => !String.Equals(e.path, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase))
+                .Select(e => new {
+                    e.id, e.pid, name = trayIcons.NameFor(e.path) + (e.number > 0 ? " " + e.number : ""),
+                    icon = String.Equals(Path.GetFileName(e.path), "QQ.exe", StringComparison.OrdinalIgnoreCase)
+                        ? trayIcons.IconFor(e.path) : e.icon
+                }).ToArray<object>());
+        try
+        {
+            traySnapshot = await trayScan;
+            trayUpdated = DateTime.UtcNow;
+        }
+        finally { trayScan = null; }
+    }
+
+    private void ShowTraySnapshot()
+    {
+        int rows = Math.Min(4, Math.Max(1, (traySnapshot.Length + 3) / 4));
+        ShowPopup("tray", traySnapshot, 56 + rows * 70, null);
     }
 
     private async void RefreshPopup(bool scan = false)
@@ -223,16 +259,10 @@ internal sealed partial class Kutei
                 if (scan) await Task.Run(() => WifiCatalog.Scan());
                 return;
             }
-            var entries = await Task.Run(() => backgroundApps.Read());
-            if (popup != type) return;
-            var items = entries.Where(e => !String.Equals(e.path, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase))
-                .Select(e => new {
-                    e.id, name = windows.NameFor(e.path) + (e.number > 0 ? " " + e.number : ""),
-                    icon = String.Equals(Path.GetFileName(e.path), "QQ.exe", StringComparison.OrdinalIgnoreCase)
-                        ? windows.IconFor(e.path) : e.icon
-                }).ToArray();
-            int trayRows = Math.Min(4, Math.Max(1, (items.Length + 3) / 4));
-            ShowPopup(type, items, 56 + trayRows * 70, null);
+            if (traySnapshot != null && popupList == null) ShowTraySnapshot();
+            if (DateTime.UtcNow < trayUpdated.AddSeconds(1)) return;
+            await UpdateTray();
+            ShowTraySnapshot();
         }
         catch (Exception error)
         {

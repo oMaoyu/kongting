@@ -372,6 +372,13 @@ join.onclick = () => {
   clearPassword();
   wifiBusy(true);
 };
+let chatPids = new Set();
+function markChats() {
+  trayButton.classList.toggle("unread", chatPids.size > 0);
+  trayButton.title = trayButton.ariaLabel = chatPids.size ? "后台应用 · 有新消息" : "后台应用";
+  for (const button of $("#trayIcons").children)
+    button.classList.toggle("unread", chatPids.has(Number(button.dataset.pid)));
+}
 function showTray(data) {
   const {items} = data;
   const list = $("#trayIcons");
@@ -383,6 +390,7 @@ function showTray(data) {
     icon.alt = "";
     icon.draggable = false;
     label.textContent = button.title = item.name;
+    button.dataset.pid = item.pid;
     button.append(icon, label);
     button.onclick = () => send("trayAction", {id: item.id, button: "left"});
     button.oncontextmenu = event => {
@@ -391,6 +399,7 @@ function showTray(data) {
     };
     return button;
   }));
+  markChats();
   $("#trayCount").textContent = items.length;
   showPopup(trayButton, trayPanel, data);
 }
@@ -430,9 +439,14 @@ bridge.addEventListener("message", ({data}) => {
           {duration:155,easing:"cubic-bezier(.2,.75,.25,1)"});
     }
   }
+  if (data.type === "chatAlerts") {
+    chatPids = new Set(data.pids);
+    markChats();
+  }
   if (data.type === "tray") showTray(data);
   if (data.type === "openPopup") {
     if (["controls","bluetooth","mic","brightness"].includes(data.action)) toggleControls(data.action);
+    else if (data.action === "tray") togglePopup(trayButton, "tray");
     else togglePopup(data.action === "wifi" ? wifiButton : audioButton, data.action);
   }
   if (data.type === "controls") showControls(data);
