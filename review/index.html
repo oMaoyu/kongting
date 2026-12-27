@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+  <title>空庭 Git 审阅</title>
+  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="diff.css">
+  <script src="diff.js" defer></script>
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <aside id="projects">
+    <header class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M17 3a13 13 0 1 0 12 18 12 12 0 0 1-12-18Z" fill="var(--accent)"/>
+        <path d="M24 3Q24 9 30 9Q24 9 24 15Q24 9 18 9Q24 9 24 3Z" fill="#ffe0b4"/>
+      </svg>
+      <b>空庭</b><span>Git 审阅</span>
+      <button id="addRoot" data-icon="plus" title="添加顶级目录，也可拖入文件夹"></button>
+      <button id="scan" data-icon="refresh" title="重新扫描全部目录"></button>
+    </header>
+    <label class="field" id="repoSearch"><i data-icon="search"></i><input id="repoQuery" placeholder="查找项目" aria-label="查找项目" spellcheck="false"><kbd>Ctrl K</kbd></label>
+    <div id="repoList" class="scroll"></div>
+    <footer id="repoFooter"><span id="repoCount"></span><button id="dirtyOnly" title="仅看有未提交改动的仓库" aria-pressed="false">有改动 <b>0</b></button></footer>
+  </aside>
+  <main>
+    <header class="top">
+      <button id="sidebar" data-icon="panel" title="收起或显示仓库列表"></button>
+      <strong id="projectName">Git 审阅</strong>
+      <nav id="modes">
+        <button data-mode="work" data-icon="work">工作区<span id="changeCount"></span></button>
+        <button data-mode="commit" data-icon="history">提交记录</button>
+        <button data-mode="compare" data-icon="compare">分支对比</button>
+      </nav>
+      <button id="sync" title="同步当前仓库的远端分支"><i data-icon="cloud"></i><span></span></button>
+      <span class="readonly"><i data-icon="shield"></i>只读</span>
+      <button id="folder" data-icon="folder" title="在资源管理器中打开项目"></button>
+      <button id="refresh" data-icon="refresh" title="刷新当前仓库 (F5)"></button>
+    </header>
+    <div id="status" class="blank" role="status"><span>正在查找仓库…</span></div>
+    <div id="content" hidden>
+      <section id="period" hidden>
+        <strong></strong><span class="clip">同期提交可能来自其他人，工作区显示当前改动</span>
+        <button id="endPeriod">取消时间筛选</button>
+      </section>
+      <section id="context">
+        <div id="baseRow">
+          <span class="hint">基准</span><button class="branch" id="base"></button>
+          <button id="swap" data-icon="swap" title="交换基准与目标分支"></button><span class="hint">目标</span>
+        </div>
+        <button class="branch" id="target"></button>
+        <button id="counterpart" hidden></button>
+        <span id="contextHint" class="clip"></span>
+        <button id="showHidden" aria-pressed="false" hidden></button>
+        <button id="merge" title="切换分支对比的起点"></button>
+        <span id="totals"></span>
+      </section>
+      <div id="panes">
+        <aside id="changes">
+          <section id="history" hidden>
+            <label class="field"><i data-icon="search"></i><input id="logQuery" placeholder="提交说明或提交号" spellcheck="false"></label>
+            <div id="commits" class="scroll"></div>
+          </section>
+          <div class="filesHeader">
+            <strong>变更文件</strong><span id="fileCount"></span>
+            <button id="unread" data-icon="filter" aria-pressed="false" title="只看未审阅文件"></button>
+            <button id="fileSearch" data-icon="search" title="筛选文件"></button>
+          </div>
+          <label class="field" id="filterRow" hidden><i data-icon="search"></i><input id="fileQuery" placeholder="文件名或路径" spellcheck="false"></label>
+          <button id="resumed" hidden></button>
+          <div id="files" class="scroll"></div>
+          <footer id="progress"><span></span><div><i></i></div></footer>
+        </aside>
+        <section id="code">
+          <div id="commitInfo" hidden></div>
+          <div id="fileBar" hidden>
+            <span id="filename" class="clip"></span>
+            <button id="prevFile" data-icon="left" title="上个文件 (Alt + ↑)"></button>
+            <button id="nextFile" data-icon="right" title="下个文件 (Alt + ↓)"></button>
+            <button id="fileVisibility" hidden></button>
+            <button id="read" data-icon="check" title="切换已阅 (Ctrl + Enter)">已阅</button>
+          </div>
+          <div id="tools" hidden>
+            <div class="segments">
+              <button id="unified" aria-pressed="true">行内</button><button id="split">并排</button>
+            </div>
+            <button id="wrap" data-icon="wrap" title="自动折行"></button>
+            <button id="openFind" data-icon="search" title="在当前差异中查找 (Ctrl + F)"></button>
+            <div id="findBar" hidden>
+              <input id="findQuery" aria-label="查找内容" placeholder="查找" spellcheck="false">
+              <span id="hits"></span>
+              <button id="prevMatch" data-icon="up" title="上个匹配"></button><button id="nextMatch" data-icon="down" title="下个匹配"></button>
+              <button id="closeFind" data-icon="x" title="关闭查找"></button>
+            </div>
+            <span class="spacer"></span>
+            <span class="hint">变更块</span>
+            <button id="prevHunk" data-icon="up" title="上个变更块"></button><button id="nextHunk" data-icon="down" title="下个变更块"></button>
+          </div>
+          <div id="diffStatus" class="blank"></div>
+          <div id="diff"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog id="picker">
+    <label><i data-icon="branch"></i><input id="branchQuery" placeholder="查找本地或远端分支" spellcheck="false"><kbd>Esc</kbd></label>
+    <div id="branchList" class="scroll"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="dropHint" hidden><i data-icon="folder"></i>松开以添加顶级目录</div>
+</body>
+</html>

@@ -1,0 +1,78 @@
+#deskPanel { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+#deskBar, .deskTitle, #deskActions, #deskActivity { display: flex; align-items: center; gap: 6px; }
+#deskBar { padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--sub); font-size: 13px; }
+#deskContinue, #sceneResume { gap: 8px; min-width: 0; justify-content: flex-start; padding-inline: 9px; color: var(--accent); white-space: nowrap; }
+#deskContinue span, #sceneResume span, #deskList strong, #deskList small, .deskTitle strong, #deskPath,
+#deskReview b, #deskRepoPath, #deskThreads span, #aliasEntries span, #aliasName { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#deskContinue span, #sceneResume span { color: var(--sub); }
+#sceneResume { width: 100%; height: 38px; margin-bottom: 5px; }
+#sceneResume svg:last-child { margin-left: auto; }
+#deskTrack { margin-left: auto; flex: none; }
+#deskTrack i { border-radius: 8px; width: 21px; height: 12px; background: #ffffff26; }
+#deskTrack i::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; margin: 2px; background: var(--sub); }
+#deskTrack[aria-pressed=true] { box-shadow: none; background: none; }
+#deskTrack[aria-pressed=true] i { background: var(--accent); }
+#deskTrack[aria-pressed=true] i::before { transform: translateX(9px); background: var(--base); }
+#deskAliases, #deskRefresh, #deskFolder, #aliasClose { padding: 0; }
+#deskBody { flex: 1; display: grid; grid-template-columns: 34% minmax(0, 1fr); min-height: 0; }
+#deskList, #deskDetail, #aliasEntries { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; }
+#deskList { border-right: 1px solid var(--line); padding: 8px; background: #090e120f; }
+#deskList button { width: 100%; height: 54px; display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: 19px 16px;
+  text-align: left; align-content: center; gap: 2px 5px; margin-bottom: 2px; border-radius: 10px; }
+#deskList strong { font-size: 14px; font-weight: 500; }
+#deskList small { grid-row: 2; font-size: 12px; color: var(--sub); }
+#deskList button[aria-current=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+#deskList kbd, .aliasBadge, #aliasEntries kbd { padding: 1px 5px; font: 12px Consolas,monospace; color: var(--accent); max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+#deskList kbd { grid-row: 1/3; grid-column: 2; }
+#deskDetail { padding: 12px 18px; min-width: 0; }
+#deskEmpty { display: grid; place-items: center; padding: 25px; color: var(--sub); }
+.deskTitle strong { font-size: 18px; font-weight: 600; flex: 1; }
+.deskTitle button { color: var(--sub); font-size: 13px; }
+#deskAlias { padding: 0 5px; }
+#deskPath, #deskRepoPath { font-size: 12px; color: var(--sub); user-select: text; }
+#deskActions { gap: 8px; margin: 13px 0; }
+#deskActions button, #aliasForm button { height: 32px; font-size: 13px; background: #ffffff0c; }
+#deskActions button:hover, #aliasForm button:hover { background: #ffffff1f; }
+#deskActions #deskCode, #aliasForm #aliasSave { background: var(--accent); font-weight: 600; color: var(--base); }
+#deskCode:hover, #aliasSave:hover { filter: brightness(1.09); }
+#deskNotice { font-size: 12px; color: var(--accent); }
+#deskRepo { padding: 8px 0; border-block: 1px solid var(--line); }
+#deskReview { width: 100%; gap: 9px; padding: 0 4px; }
+#deskReview b { font-size: 13px; font-weight: 500; font-family: Consolas, "Microsoft YaHei UI", sans-serif; }
+#deskReview span { color: var(--accent); font-size: 13px; margin-left: auto; flex-shrink: 0; }
+#deskReview:disabled svg:last-child { display: none; }
+#deskReview svg { color: var(--sub); }
+#deskRepoPath:not(:empty) { padding: 3px 6px; }
+#deskActivity { color: var(--sub); font-size: 12px; padding: 13px 4px 6px; }
+#deskActivity span { margin-left: auto; }
+#deskThreads button { width: 100%; display: flex; justify-content: start; text-align: left; gap: 12px; height: 32px; padding: 0 5px; font-size: 13px; }
+#deskThreads small { color: var(--sub); margin-left: auto; flex: none; font-size: 12px; }
+#deskThreads [data-state=running] small { color: #89dfc0; }
+#deskThreads [data-state=waiting] small { color: var(--accent); }
+#deskCount { margin-right: auto; }
+#aliasDialog { width: min(385px, 94vw); padding: 18px 20px; }
+#aliasEntries { max-height: 50vh; margin-top: 12px; font-size: 13px; color: var(--sub); }
+#aliasEntries button { gap: 12px; width: 100%; height: 38px; justify-content: flex-start; }
+#aliasEntries svg { margin-left: auto; }
+#aliasForm { display: block; margin: 0; }
+#aliasName { display: block; color: var(--sub); font-size: 13px; margin: 14px 0 8px; }
+#aliasKey { display: block; width: 100%; padding: 9px 12px; user-select: text; border-radius: 8px; background: #0002; border: 1px solid var(--accent); outline: 0; }
+#aliasError { color: #ffaba4; font-size: 12px; min-height: 27px; padding-top: 5px; }
+#aliasForm > div:last-child { display: flex; gap: 9px; }
+#aliasBack { margin-left: auto; }
+#aliasForm #aliasRemove { color: #ffb8ac; background: none; padding: 0 4px; }
+@media (max-width: 590px) {
+  #deskDetail { padding: 9px; }
+  #deskActions { gap: 4px; flex-wrap: wrap; }
+  #deskActions button { padding: 0 6px; }
+  #deskBar { gap: 1px; padding: 5px; }
+  #deskList { padding: 5px; }
+  #deskList button { padding: 0 6px; }
+  #deskList kbd, #deskPanel footer .key:nth-child(2), #deskCode svg, header .logo { display: none; }
+  nav button { padding-inline: 6px; min-width: 28px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes quickIn { from { opacity: .25; transform: translateY(4px); } }
+  #deskPanel:not([hidden]), #aliasDialog[open] { animation: quickIn 145ms cubic-bezier(.2,.75,.25,1); }
+  #deskTrack i::before { transition: transform 135ms ease; }
+}

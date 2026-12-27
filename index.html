@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>空庭 · 动漫主题</title>
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="ambient.css">
+  <script src="desktop.js" defer></script>
+  <script src="ambient.js" defer></script>
+  <script src="weather.js" defer></script>
+</head>
+<body data-theme="steins">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></symbol>
+      <symbol id="rain" viewBox="0 0 24 24"><path d="M5 15.4A4.4 4.4 0 0 1 6 6.7a6.5 6.5 0 0 1 12.3 2A3.5 3.5 0 0 1 19 15.5M8.5 14l-1.8 4.8m6-3.4L10.5 22m6.4-8-1.7 4.8"/></symbol>
+      <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 19.3a5 5 0 0 1-1.3-9.9A6.6 6.6 0 0 1 18.5 11a4.2 4.2 0 0 1-.5 8.3Z"/></symbol>
+      <symbol id="moonClear" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/></symbol>
+      <symbol id="snow" viewBox="0 0 24 24"><path d="M12 2v20M3.4 7l17.2 10m0-10L3.4 17M9 4l3 3 3-3m-6 16 3-3 3 3M4 10l3-1-1-3m12 12-1-3 3-1M4 14l3 1-1 3M18 6l-1 3 3 1"/></symbol>
+      <symbol id="music" viewBox="0 0 24 24"><path d="M8.8 17.5V5.9l11-2.7v12M8.8 10l11-2.7"/><ellipse cx="5.8" cy="18.1" rx="3.1" ry="2.6"/><ellipse cx="16.8" cy="15.6" rx="3.1" ry="2.6"/></symbol>
+      <symbol id="timer" viewBox="0 0 24 24"><path d="M10 2h4M12 5V2m6 5 1.7-1.7M12 13.5 15.2 10"/><circle cx="12" cy="13.5" r="8.4"/></symbol>
+      <symbol id="pen" viewBox="0 0 24 24"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M18.7 2.9a1.8 1.8 0 0 1 2.5 2.5l-9.7 9.7-3.3.8.8-3.3Z"/></symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M3.8 10A8.5 8.5 0 1 1 5 17M3.8 4.5V10h5.5"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4c0-1 1-1.4 1.9-.9l13 8q1.3.9 0 1.8l-13 8Q6 22 6 20Z"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="M19 5v14"/><path fill="currentColor" d="M5 5v14l10-7Z"/></symbol>
+      <symbol id="listMusic" viewBox="0 0 24 24"><path d="M3 5h17M3 11h9M3 17h6M17 17V10l4-1"/><ellipse cx="14" cy="18" rx="3" ry="2.4"/></symbol>
+      <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5.5 5.5"/></symbol>
+      <symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4H6Q4 4 4 6v14q0 2 2 2h12q2 0 2-2V6q0-2-2-2h-2M8 12h8m-8 5h6"/></symbol>
+      <symbol id="power" viewBox="0 0 24 24"><path d="M12 2v9m-5.5-6a9 9 0 1 0 11 0"/></symbol>
+      <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+      <symbol id="eye" viewBox="0 0 24 24"><path d="M1.5 12s3.5-7 10.5-7 10.5 7 10.5 7-3.5 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4M3 15v4q0 2 2 2h4m6 0h4q2 0 2-2v-4"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></symbol>
+      <symbol id="outside" viewBox="0 0 24 24"><path d="M10 4H5q-2 0-2 2v13q0 2 2 2h13q2 0 2-2v-5M10 14 21 3m-7 0h7v7"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="cassette" viewBox="0 0 24 24">
+        <rect x="1.5" y="4" width="21" height="16" rx="2"/>
+        <circle cx="7" cy="10" r="2.4"/><circle cx="17" cy="10" r="2.4"/>
+        <path d="M7 12.4h10M5 20l2-4h10l2 4"/>
+      </symbol>
+      <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
+      <symbol id="script" viewBox="0 0 24 24"><path d="M2 5q6-2 10 1 5-3 10-1v15q-5-2-10 1-4-3-10-1ZM12 6v15M6 9h2m-2 4h2m8-4h2m-2 4h2"/></symbol>
+      <symbol id="phones" viewBox="0 0 24 24">
+        <path d="M3 16v-5a9 9 0 0 1 18 0v5"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/>
+      </symbol>
+      <symbol id="ball" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"/><path d="M2 12h6m8 0h6"/><circle cx="12" cy="12" r="3.6"/>
+        <path fill="currentColor" stroke="none" d="M3 11a9 9 0 0 1 18 0h-5a4.1 4.1 0 0 0-8 0Z"/>
+      </symbol>
+      <symbol id="star" viewBox="0 0 24 24"><path d="m12 1 2.9 7.4 8 .6-6 5.3 1.9 7.9-6.8-4.4-6.8 4.4 1.9-7.9L1 9l8-.6Z"/></symbol>
+    </defs>
+  </svg>
+  <main id="desk">
+    <div class="wall" aria-hidden="true"></div>
+    <div id="light" aria-hidden="true"></div>
+    <canvas id="air" aria-hidden="true"></canvas>
+    <section id="widgets" aria-label="桌面小组件">
+      <div class="dex-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><svg><use href="#ball"/></svg></div>
+      <div class="face">
+        <svg class="crest" aria-hidden="true" viewBox="0 0 320 74">
+          <g id="fan">
+            <path d="M2 52h110l10-7 10 7 9-3m-136 9h98l15 5 16-6 12-1M64 48l50-5 10-6 13 6"/>
+            <path fill="currentColor" d="m12 46 12 3-12 2-8-2Zm87-10 3 3-3 3-3-3Z"/>
+          </g>
+          <use href="#fan" transform="translate(320 0) scale(-1 1)"/>
+          <path d="m160 12 8 18 21 1-16 14 5 21-18-11-18 11 5-21-16-14 21-1Z"/>
+          <path fill="currentColor" stroke="none" d="m160 22 5.5 12 14 .7-11 9.2 3.5 14-12-7.6-12 7.6 3.5-14-11-9.2 14-.7Z"/>
+          <path d="m132 26-5-16 14 9 4-13 7 14m36 6 5-16-14 9-4-13-7 14"/>
+          <path d="M160 3v4M120 24l-5-3m85 3 5-3"/>
+          <circle fill="#f24452" cx="128" cy="10" r="3"/><circle fill="#5594ff" cx="192" cy="10" r="3"/>
+        </svg>
+        <time id="clock"><span id="hours"></span><span class="colon">:</span><span id="minutes"></span><span class="colon seconds">:</span><span class="seconds" id="seconds"></span></time>
+        <div class="details">
+          <div id="date"><span id="day"></span><span id="week"></span></div>
+          <button id="weather" title="主题示例天气" type="button">
+            <svg><use href="#sun"/></svg><span></span>
+          </button>
+        </div>
+      </div>
+      <div class="quick">
+        <button id="musicButton" title="选择本地音乐"><svg><use href="#music"/></svg><span>音乐</span></button>
+        <div id="focus">
+          <button id="toggleTimer" title="开始专注"><svg><use href="#timer"/></svg><span>25:00</span></button>
+          <button id="resetTimer" title="重置计时" aria-label="重置计时" hidden><svg><use href="#reset"/></svg></button>
+        </div>
+        <button id="memoButton" title="打开便签"><svg><use href="#pen"/></svg><span>便签</span></button>
+      </div>
+      <div id="track" class="glass" hidden>
+        <button id="pick" title="更换本地音乐"></button>
+        <button id="previous" aria-label="上一首"><svg><use href="#next"/></svg></button>
+        <button id="playPause" aria-label="播放"><svg><use href="#play"/></svg></button>
+        <button id="nextTrack" aria-label="下一首"><svg><use href="#next"/></svg></button>
+        <button id="showQueue" title="播放队列" aria-label="播放队列" aria-expanded="false" hidden><svg><use href="#listMusic"/></svg></button>
+      </div>
+      <div id="soundscape" hidden>
+        <canvas id="spectrum" width="640" height="54" hidden></canvas>
+        <div id="lyric" hidden></div>
+      </div>
+      <section id="queue" class="glass" aria-label="网易云播放队列" hidden>
+        <header><strong>播放队列</strong><button id="fullQueue">在网易云查看<svg><use href="#outside"/></svg></button></header>
+        <div id="songs" role="list"></div>
+      </section>
+      <button id="noteLine" hidden></button>
+    </section>
+    <nav id="bar" class="glass" aria-label="桌面工具栏">
+      <div class="tools">
+        <button id="find" data-hint="搜索 · Ctrl K" aria-label="搜索"><svg><use href="#search"/></svg></button>
+        <button id="clips" data-hint="剪贴板" aria-label="剪贴板" hidden><svg><use href="#clip"/></svg></button>
+        <button id="customize" data-hint="桌面设置" aria-label="桌面设置" aria-controls="settings"><svg><use href="#sliders"/></svg></button>
+        <button id="clean" data-hint="纯壁纸 · H" aria-label="纯壁纸"><svg><use href="#eye"/></svg></button>
+        <button id="fullscreen" data-hint="全屏 · F" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+        <button id="exit" data-hint="退出空庭，恢复桌面" aria-label="退出空庭" hidden><svg><use href="#power"/></svg></button>
+      </div>
+    </nav>
+    <aside id="settings" class="glass" aria-label="桌面设置" hidden>
+      <section id="appearanceOptions">
+      <header><strong id="displayTitle">主题</strong><a id="original" target="_blank" rel="noopener"><svg><use href="#outside"/></svg>壁纸原图</a><span id="wallpaperSource" hidden></span></header>
+      <div id="themes" role="group" aria-label="切换主题"></div>
+      <div class="startRow"><span>启动时</span>
+        <div id="startupMode" class="choices" role="group" aria-label="启动时的主题">
+          <button data-mode="last">沿用上次</button>
+          <button data-mode="order" title="4 → 5 → 6 → 4">顺序轮换</button>
+          <button data-mode="random">随机</button>
+        </div>
+      </div>
+      <div class="startRow ambientRow"><span>光照</span>
+        <div id="lighting" class="choices" role="group" aria-label="壁纸光照">
+          <button data-mode="auto" title="按电脑时间切换">自动</button>
+          <button data-mode="dawn">清晨</button>
+          <button data-mode="afternoon">午后</button>
+          <button data-mode="dusk">黄昏</button>
+          <button data-mode="night">深夜</button>
+        </div>
+      </div>
+      <div class="startRow ambientRow"><span>动效</span>
+        <div id="atmosphere" class="choices" role="group" aria-label="天气动效">
+          <button data-mode="auto" title="跟随天气">自动</button>
+          <button data-mode="sun">晴光</button>
+          <button data-mode="rain">细雨</button>
+          <button data-mode="snow">飘雪</button>
+          <button data-mode="off">关闭</button>
+        </div>
+      </div>
+      <div class="startRow" id="wallpaperRow" hidden><span>壁纸</span>
+        <div id="wallpaperMode" class="choices" role="group" aria-label="壁纸来源">
+          <button data-mode="auto" title="Wallpaper Engine 显示壁纸时自动跟随，退出后恢复空庭">自动跟随</button>
+          <button data-mode="theme" title="只显示空庭主题壁纸">空庭</button>
+          <button data-mode="system" title="始终显示 Windows 当前桌面壁纸">系统</button>
+        </div>
+      </div>
+      </section>
+      <section id="widgetOptions">
+      <header><strong>桌面组件</strong><button id="defaults">重置布局</button></header>
+      <div class="toggles">
+        <label><input type="checkbox" value="time">时钟日期</label>
+        <label><input type="checkbox" value="weather">天气</label>
+        <label><input type="checkbox" value="music">音乐</label>
+        <label><input type="checkbox" value="focus">番茄钟</label>
+        <label><input type="checkbox" value="memo">便签</label>
+        <label title="本地音乐显示频谱，网易云播放时显示系统声道电平"><input id="showSpectrum" type="checkbox" value="spectrum">音乐律动</label>
+      </div>
+      <label class="scale">大小<input id="scale" type="range" min="70" max="140" step="5"><output for="scale"></output></label>
+      <div class="startRow focusRow"><span>专注时长</span>
+        <div id="duration" class="choices" role="group" aria-label="专注时长">
+          <button data-mode="900">15 分钟</button>
+          <button data-mode="1500">25 分钟</button>
+          <button data-mode="2700">45 分钟</button>
+        </div>
+      </div>
+      <footer><span>拖动时钟可移动整组</span><button id="localAudio" title="可同时选择本地音频与同名 LRC 歌词" hidden>本地音乐 + LRC</button></footer>
+      </section>
+    </aside>
+    <div id="status" class="glass" role="status" hidden></div>
+  </main>
+  <dialog id="memo" class="glass">
+    <header><strong>便签</strong><button id="done">完成</button></header>
+    <textarea aria-label="便签内容" placeholder="随手记点什么…" rows="5" maxlength="3000" spellcheck="false"></textarea>
+    <small id="saveState">自动保存到本机</small>
+  </dialog>
+  <dialog id="weatherPicker" class="glass">
+    <header><strong>天气</strong><button aria-label="关闭天气"><svg><use href="#close"/></svg></button></header>
+    <form id="citySearch" role="search">
+      <input id="cityQuery" type="search" aria-label="城市名" placeholder="输入中文或外文城市名" autocomplete="off" spellcheck="false" maxlength="100">
+      <button type="submit" aria-label="搜索城市" title="搜索城市"><svg><use href="#search"/></svg></button>
+    </form>
+    <div id="cityMatches" aria-live="polite"></div>
+    <div id="cities">
+      <button data-city="sheyang"><span>射阳</span><small>江苏 · 盐城</small><b>—</b></button>
+      <button data-city="tokyo"><span>东京</span><small>日本 · 东京都</small><b>—</b></button>
+    </div>
+    <button data-city="custom" hidden><span></span><small></small><b>—</b></button>
+    <button data-city="auto">跟随位置<small>仅发送保留一位小数的经纬度</small></button>
+    <footer><span id="weatherSource">Open-Meteo</span><button id="weatherRefresh">刷新</button></footer>
+  </dialog>
+  <dialog id="launcher" class="glass">
+    <div class="searchBox">
+      <svg><use href="#search"/></svg>
+      <input id="query" aria-label="搜索" placeholder="搜索应用或桌面功能" autocomplete="off" spellcheck="false">
+      <button aria-label="关闭搜索"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="results"></div>
+  </dialog>
+  <input type="file" id="files" accept="audio/*,.lrc" multiple hidden>
+  <audio id="audio"></audio>
+</body>
+</html>
+

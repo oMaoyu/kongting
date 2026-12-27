@@ -1,0 +1,113 @@
+#light, #light::before, #light::after, #air {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+#light::before, #light::after { content: ""; }
+[data-theme=steins] {
+  --sun-position: 62% 15%; --sun-glow: #ffcf80; --evening: #f76420;
+  --moonlight: #8bcdde; --midnight: #041328; --morning: #99d9e3;
+}
+[data-theme=stage] {
+  --sun-position: 29% 0%; --sun-glow: #ffe59e; --evening: #eb2f5c;
+  --moonlight: #d8b3ff; --midnight: #160938; --morning: #ffb9d1;
+}
+[data-theme=pokemon] {
+  --sun-position: 78% 5%; --sun-glow: #fffab0; --evening: #ff8f31;
+  --moonlight: #74b8fe; --midnight: #081335; --morning: #8ffff0;
+}
+#light { transition: background-color .65s ease; }
+body.native { background: transparent; }
+.native .wall { background: #113f70; transition: opacity .32s ease; }
+.native #light { transition: background-color .65s ease, opacity .32s ease; }
+.external :is(.wall, #light) { opacity: 0; }
+.external .ambientRow { display: none; }
+.external:is([data-theme=steins], [data-theme=stage]) .details { text-shadow: 0 1px 3px #08090d, 0 2px 8px #08090dc9; }
+.external[data-theme=stage] #clock { text-shadow: 0 2px #855236, 0 .025em .04em #190b17aa, 0 .03em .16em #10091777; }
+.external[data-theme=stage] .crest { filter: drop-shadow(0 1px 3px #26110fc9); }
+#wallpaperSource { color: var(--accent); font-size: 13px; padding-block: 6px; }
+#light::before {
+  background: radial-gradient(ellipse 57% 64% at var(--sun-position), var(--sun-glow), transparent);
+  opacity: .14; transition: opacity .65s ease;
+}
+[data-light=dawn] #light {
+  background: linear-gradient(162deg, color-mix(in srgb, var(--morning) 26%, transparent), transparent 60%, #7772b323);
+}
+[data-light=dawn] #light::before { opacity: .29; }
+[data-light=dusk] #light {
+  background: linear-gradient(176deg, #6527763d, color-mix(in srgb, var(--evening) 23%, transparent) 60%, #30092b47);
+}
+[data-light=dusk] #light::before {
+  background: radial-gradient(ellipse at var(--sun-position), var(--evening), transparent 62%); opacity: .34;
+}
+[data-light=night] #light {
+  background: linear-gradient(145deg, #19196239, transparent 45%, #0a071a4f);
+  background-color: color-mix(in srgb, var(--midnight) 43%, transparent);
+}
+[data-light=night] #light::before {
+  background: radial-gradient(ellipse at var(--sun-position), var(--moonlight), transparent 55%); opacity: .18;
+}
+[data-theme=pokemon] [data-light=night] #light { background-color: #07163896; }
+[data-weather=snow] #light::after { background: linear-gradient(#b3ceff26, transparent 56%, #d7ebff33); }
+[data-weather=rain] #light::after { background: linear-gradient(#132a5052, #28537c16); }
+[data-weather=cloud] #light::after { background: linear-gradient(168deg, #93abc223, transparent 48%); }
+[data-weather=sun] #light::after {
+  background: linear-gradient(116deg, transparent 26%, #fff1b20d 30%, transparent 36%, #fff3ac0c 37%, transparent 43%);
+}
+
+#settings {
+  width: min(365px, 95vw); max-height: calc(100vh - 125px);
+  scrollbar-color: var(--line) transparent; color-scheme: dark;
+}
+#settings .startRow:not(.focusRow) { padding-bottom: 10px; margin-bottom: 10px; }
+.ambientRow .choices button { padding-inline: 10px; }
+#settings .toggles { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin: 10px 0 0; }
+#settings .toggles label { padding: 6px 4px; text-align: center; }
+#settings .scale { margin: 15px 0 18px; }
+.private :is(#track, #queue, #musicButton, #memoButton, #noteLine, #weather, #localAudio, #soundscape, #status) {
+  display: none !important; transition: none !important;
+}
+.private dialog { display: none !important; transition: none !important; }
+
+#soundscape {
+  display: grid; justify-items: center; font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  text-align: center; width: 19em; margin-top: .42em;
+}
+#spectrum { width: 16em; height: 1.28em; filter: drop-shadow(0 1px 3px #090c24a8); }
+#lyric {
+  max-width: 100%; margin-top: .3em; padding: .35em .95em; border-radius: .4em; font-size: .88em; line-height: 1.55;
+  background: var(--glass); color: var(--ink); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+[data-theme=stage] #lyric { font-family: "STKaiti", "KaiTi", serif; font-size: 1.03em; }
+[data-theme=pokemon] #lyric { background: #193754d9; border-radius: 1.35em; }
+#status {
+  display: flex; align-items: center; gap: 12px; max-width: min(450px, 90vw); padding: 12px 21px;
+  font-size: 14px; line-height: 1.6; pointer-events: none;
+}
+#status span { white-space: normal; overflow-wrap: anywhere; }
+#status svg { color: var(--accent); width: 22px; height: 22px; }
+[data-theme=steins] #status {
+  border-radius: 6px; font-family: Consolas, "Microsoft YaHei UI", monospace;
+  border-color: #a57a50; border-left: 3px solid var(--key);
+  box-shadow: inset 0 1px #ffe4bd30, 0 6px 20px #0005;
+}
+[data-theme=steins] #status svg { filter: drop-shadow(0 0 4px #ff7a37b5); }
+[data-theme=stage] #status {
+  border-radius: 4px; font: 17px/1.55 "KaiTi", serif; background: linear-gradient(105deg, #69152c, #411028);
+  box-shadow: inset 0 0 0 3px #691329, inset 0 0 0 4px #f2c173a6, 0 8px 20px #10011570;
+}
+[data-theme=stage] #status svg { fill: var(--accent); }
+[data-theme=pokemon] #status {
+  border-radius: 16px 16px 23px 16px; border: 3px solid #ff5263;
+  box-shadow: 0 0 0 2px #1e2339, 0 8px 20px #10193947;
+}
+@media (max-height: 675px) and (min-width: 700px) {
+  #settings { width: min(704px,96vw); display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  #widgetOptions { padding-left: 18px; border-left: 1px solid var(--line); }
+  #settings #appearanceOptions .startRow:last-child { border: 0; margin: 0; padding: 0; }
+}
+@media (max-height: 540px) {
+  #status { top: 10px; bottom: auto; }
+}
+@media (max-width: 350px) {
+  #settings .choices button { padding-inline: 6px; }
+}

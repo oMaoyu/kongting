@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>空庭 · 底栏</title>
+  <link rel="stylesheet" href="dock.css">
+  <script src="dock.js" defer></script>
+  <script src="controls.js" defer></script>
+</head>
+<body data-theme="steins">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5.5 5.5"/></symbol>
+      <symbol id="snip" viewBox="0 0 24 24"><path d="M8 3H4q-1 0-1 1v4m13-5h4q1 0 1 1v4m0 8v4q0 1-1 1h-4m-8 0H4q-1 0-1-1v-4"/><circle cx="12" cy="12" r="4"/></symbol>
+      <symbol id="activity" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="4"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
+      <symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4H6Q4 4 4 6v14q0 2 2 2h12q2 0 2-2V6q0-2-2-2h-2M8 12h8m-8 5h6"/></symbol>
+      <symbol id="wired" viewBox="0 0 24 24"><path d="M3 4h18v12h-4v3h-2v2H9v-2H7v-3H3zM7.5 4v5M10.5 4v5M13.5 4v5M16.5 4v5"/></symbol>
+      <symbol id="other" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+      <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5 12q7-6.4 14 0M8.5 15.5q3.5-3.2 7 0"/><circle cx="12" cy="19" r=".9" fill="currentColor"/></symbol>
+      <symbol id="offline" viewBox="0 0 24 24"><path d="M2 8q1-.9 2.3-1.5M9 4a15 15 0 0 1 13 4M5 12q2-2 4-2.4m6 .2q2 .6 4 2.2M8.5 15.5q3.5-3.2 7 0M3 3l18 18"/><circle cx="12" cy="19" r=".9" fill="currentColor"/></symbol>
+      <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q6.5 7 0 14"/></symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13 .5 5 5m0-5-5 5"/></symbol>
+      <symbol id="speaker" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="14.5" r="4"/><path d="M12 6.4h.01" stroke-width="2.5"/></symbol>
+      <symbol id="headphones" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></symbol>
+      <symbol id="display" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol>
+      <symbol id="battery" viewBox="0 0 26 24"><rect x="1.5" y="6" width="20" height="12" rx="2.4"/><path d="M24.3 10.5v3"/></symbol>
+      <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+      <symbol id="eye" viewBox="0 0 24 24"><path d="M1.5 12s3.5-7 10.5-7 10.5 7 10.5 7-3.5 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+      <symbol id="desktop" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 15h20M10 17.5h4"/></symbol>
+      <symbol id="more" viewBox="0 0 24 24"><path d="M5 12h.1m6.9 0h.1m6.9 0h.1" stroke-width="3.7"/></symbol>
+      <symbol id="up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+      <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+      <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="controls" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="7" rx="3.5"/><rect x="2" y="14" width="20" height="7" rx="3.5"/><circle cx="6" cy="6.5" r="1.3" fill="currentColor"/><circle cx="18" cy="17.5" r="1.3" fill="currentColor"/></symbol>
+      <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+      <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></symbol>
+      <symbol id="micOff" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 1 6 1v5M9 9v3a3 3 0 0 0 5 2M5 11a7 7 0 0 0 12 5m2-3v-2M12 18v4m-4 0h8M3 3l18 18"/></symbol>
+      <symbol id="bluetooth" viewBox="0 0 24 24"><path d="M5 6l13 11-6 5V2l6 5L5 18"/></symbol>
+      <symbol id="keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8"/></symbol>
+      <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+      <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+    </defs>
+  </svg>
+  <nav id="tools" aria-label="空庭">
+    <button data-action="search" title="搜索应用与文件"><svg><use href="#search"/></svg></button>
+    <button data-action="clips" title="剪贴板"><svg><use href="#clip"/></svg></button>
+    <button data-action="shelf" title="文件抽屉" aria-label="文件抽屉"><svg viewBox="0 0 24 24"><path d="M3 12 6 4h12l3 8v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 12h5l2 3h4l2-3h5M9 8h6"/></svg></button>
+    <button data-action="snip" title="区域截图 · 右键贴图" aria-label="区域截图，右键贴图"><svg><use href="#snip"/></svg></button>
+    <button data-action="activity" title="Codex 工作状态" aria-label="Codex 工作状态"><svg><use href="#activity"/></svg></button>
+    <button data-action="games" title="Steam 游戏中心" aria-label="Steam 游戏中心"><svg viewBox="0 0 24 24"><path d="M9 6H7Q4 6 3 10L2 17q0 5 5-1h10q5 6 5 1l-1-7q-1-4-4-4ZM6 11h4M8 9v4M16 12h.1m1.9-2h.1"/></svg></button>
+    <button data-action="desktop" title="显示桌面或恢复窗口"><svg><use href="#desktop"/></svg></button>
+  </nav>
+  <div id="apps" role="group" aria-label="固定应用与打开的窗口"></div>
+  <section id="system" aria-label="系统状态">
+    <button id="focus" data-action="toggleFocus" hidden>
+      <svg viewBox="0 0 24 24"><path id="focusIcon"/></svg><b></b>
+    </button>
+    <button id="trayButton" title="后台应用" aria-label="后台应用" aria-controls="trayPanel" aria-expanded="false"><svg><use href="#up"/></svg></button>
+    <button id="performance" data-action="performance" title="健康中心 · 右键打开任务管理器">
+      <span id="cpu">CPU <b></b></span>
+      <span id="memory">内存 <b></b></span>
+    </button>
+    <button id="network" aria-expanded="false" aria-controls="wifiPanel"><svg aria-hidden="true"><use href="#offline"/></svg><b></b></button>
+    <button id="sound" aria-expanded="false" aria-controls="audioPanel"><svg aria-hidden="true"><use href="#volume"/></svg><b></b></button>
+    <button id="controlButton" aria-label="控制中心" title="控制中心 · 蓝牙、亮度、麦克风" aria-expanded="false" aria-controls="controlPanel"><svg><use href="#controls"/></svg></button>
+    <button id="powerLevel" aria-controls="controlPanel" hidden>
+      <svg viewBox="0 0 26 24" aria-hidden="true">
+        <use href="#battery"/>
+        <rect x="4" y="8.5" width="15" height="7" rx="1" fill="currentColor" stroke="none"/>
+        <path class="bolt" d="M14 2 6 13h5l-2 9 8-11h-5z"/>
+        <path class="plug" d="M9.5 8.5v2m4-2v2M8 10.5h7v1a3.5 3.5 0 0 1-7 0zM11.5 15v2"/>
+        <path class="check" d="m8 12 2.5 2.5 4.5-5"/>
+      </svg>
+      <span><b></b><span id="powerState"></span></span>
+    </button>
+    <div id="clock"><time></time><small></small></div>
+  </section>
+  <nav id="options" aria-label="桌面">
+    <button data-action="settings" title="桌面设置"><svg><use href="#sliders"/></svg></button>
+    <button data-action="clean" title="纯壁纸"><svg><use href="#eye"/></svg></button>
+    <button data-action="menu" title="空庭菜单"><svg><use href="#more"/></svg></button>
+  </nav>
+  <aside id="controlPanel" aria-label="控制中心" hidden>
+    <header>
+      <strong>控制中心</strong>
+      <button id="centerClose" title="收起" aria-label="收起控制中心"><svg><use href="#cross"/></svg></button>
+    </header>
+    <div id="displays"></div>
+    <div id="micBlock">
+      <button id="chooseInput" aria-expanded="false" aria-controls="deviceList"><span>麦克风</span><b dir="auto"></b><svg><use href="#up"/></svg></button>
+      <div class="adjust">
+        <button id="micMute" aria-label="麦克风静音"><svg><use href="#mic"/></svg></button>
+        <input id="micLevel" type="range" min="0" max="100" aria-label="麦克风音量">
+        <output for="micLevel"></output>
+      </div>
+    </div>
+    <div id="deviceBar">
+      <svg><use href="#bluetooth"/></svg><strong>蓝牙</strong>
+      <button id="scanDevices">查找</button>
+      <button id="radio" role="switch" aria-checked="false" aria-label="蓝牙开关"></button>
+      <button id="backToBluetooth" hidden><svg><use href="#back"/></svg>蓝牙</button>
+    </div>
+    <div id="centerNotice" role="status" hidden></div>
+    <div id="deviceList" role="group" aria-label="蓝牙设备"></div>
+    <div id="pairConfirm" hidden>
+      <b dir="auto"></b>
+      <div role="status"></div>
+      <div><button id="rejectPair">取消</button><button id="acceptPair">确认配对</button></div>
+    </div>
+  </aside>
+  <template id="displayRow">
+    <div class="adjust">
+      <svg aria-hidden="true"><use href="#sun"/></svg><input type="range" min="0" max="100"><output></output>
+    </div>
+  </template>
+  <template id="peripheral">
+    <button type="button"><svg><use href="#bluetooth"/></svg><span dir="auto"></span><small></small><em></em></button>
+  </template>
+  <aside id="audioPanel" aria-label="音量与输出设备" hidden>
+    <header>
+      <strong>音量</strong>
+      <button id="audioClose" title="收起" aria-label="收起音量面板"><svg><use href="#cross"/></svg></button>
+    </header>
+    <div id="audioControls">
+      <button id="audioMute" aria-pressed="false" aria-label="静音"><svg><use href="#volume"/></svg></button>
+      <input id="audioSlider" type="range" min="0" max="100" aria-label="音量">
+      <output for="audioSlider" id="audioValue"></output>
+    </div>
+    <div id="outputLabel">
+      <button data-audio-tab="audio" aria-pressed="true">输出设备</button>
+      <button data-audio-tab="mixer" aria-pressed="false">应用音量</button>
+      <button id="audioMic">麦克风</button>
+    </div>
+    <div id="audioList" role="group" aria-label="输出设备"></div>
+    <div id="mixerList" role="group" aria-label="应用音量" hidden></div>
+  </aside>
+  <template id="mixerRow">
+    <div class="mixerRow">
+      <img alt="" draggable="false">
+      <b></b><output></output>
+      <button><svg><use href="#volume"/></svg></button>
+      <input type="range" min="0" max="100">
+    </div>
+  </template>
+  <template id="audioRow">
+    <button class="audioRow" type="button">
+      <svg aria-hidden="true"><use/></svg><span dir="auto"></span>
+      <svg class="selected" aria-hidden="true"><use href="#tick"/></svg>
+    </button>
+  </template>
+  <aside id="wifiPanel" aria-label="Wi-Fi 列表" hidden>
+    <header>
+      <button id="wifiBack" title="返回列表" aria-label="返回列表" hidden><svg><use href="#back"/></svg></button>
+      <strong>Wi-Fi</strong>
+      <button id="wifiRefresh" title="刷新附近网络" aria-label="刷新附近网络"><svg><use href="#refresh"/></svg></button>
+      <button id="wifiClose" title="收起" aria-label="收起 Wi-Fi 列表"><svg><use href="#cross"/></svg></button>
+    </header>
+    <div id="wifiList" role="group" aria-label="附近的 Wi-Fi"></div>
+    <section id="wifiEditor" hidden>
+      <div id="wifiIdentity">
+        <svg><use href="#wifi"/></svg>
+        <div><b id="wifiName" dir="auto"></b><span id="wifiInfo"></span></div>
+      </div>
+      <div id="wifiSecret">
+        <input id="wifiPassword" type="password" autocomplete="off" maxlength="64" spellcheck="false" autocapitalize="off" placeholder="输入 Wi-Fi 密码" aria-label="Wi-Fi 密码">
+        <button id="wifiReveal" aria-pressed="false" aria-label="显示密码" title="显示密码"><svg><use href="#eye"/></svg></button>
+      </div>
+      <div id="wifiHint" hidden></div>
+      <div id="wifiOptions">
+        <label id="wifiSave"><input type="checkbox" id="wifiRemember"><span>记住此网络</span></label>
+        <button id="wifiChange" hidden>使用其他密码</button>
+      </div>
+      <div id="wifiNotice" role="status"></div>
+      <button id="wifiJoin">连接</button>
+    </section>
+  </aside>
+  <aside id="trayPanel" aria-label="后台应用" hidden>
+    <header><strong>后台应用</strong><span id="trayCount"></span>
+      <button id="trayClose" title="收起" aria-label="收起后台应用"><svg><use href="#cross"/></svg></button>
+    </header>
+    <div id="trayIcons"></div>
+  </aside>
+  <template id="wifiRow">
+    <button class="wifiRow" type="button">
+      <svg class="strength" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q10-9 20 0"/><path d="M5 12q7-6.4 14 0"/><path d="M8.5 15.5q3.5-3.2 7 0"/><circle cx="12" cy="19" r=".9" fill="currentColor"/></svg>
+      <b dir="auto"></b><span></span>
+      <svg class="secured" aria-label="加密"><use href="#lock"/></svg>
+    </button>
+  </template>
+  <div id="message" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+.workThread { min-width: 0; }
+.workRow .workProject,.workRow .workReview,.workRow .workSave { font-size: 12px; color: var(--sub); padding: 0 7px; white-space: nowrap; }
+.workRow .workReview { color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+#utilityPanel { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 8px 15px 13px; }
+.toolBody { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; padding: 3px; }
+.toolGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 5px 0 10px; }
+.toolGrid button { height: 60px; font-size: 15px; background: linear-gradient(125deg, color-mix(in srgb, var(--accent) 9%, transparent),#ffffff06); gap: 11px; border: 1px solid #ffffff09; border-radius: 12px; transition: background .16s, transform .16s; }
+.toolGrid button:hover:not(:disabled) { transform: translateY(-1px); }
+.toolGrid svg, .toolGrid small, .due .detail { color: var(--accent); }
+.toolGrid svg { width: 20px; height: 20px; }
+.toolGrid .steamTile { grid-column: 1/-1; height: 43px; }
+.toolHead .gameFilter { flex: 1; min-width: 0; padding: 6px 12px; margin: 0 5px; color: white; }
+.gameCount { min-width: 43px; text-align: center; }
+.gameGrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(175px,1fr)); gap: 11px; }
+.gameCard { position: relative; border-radius: 11px; background: #ffffff09; box-shadow: inset 0 0 0 1px var(--line); }
+.gameLaunch { width: 100%; height: auto; flex-direction: column; gap: 0; padding: 0; align-items: stretch; border-radius: inherit; overflow: hidden; }
+.gameLaunch:focus-visible,.gameLaunch:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--accent); }
+.gameLaunch .name { text-align: left; padding: 8px 36px 8px 11px; font-size: 13px; font-weight: 500; }
+.gameCover { aspect-ratio: 352/164; display: grid; place-items: center; background: #0002; color: var(--accent); }
+.gameCover img { display: block; width: 100%; aspect-ratio: inherit; }
+.gameCover svg { width: 34px; height: 34px; }
+.gameFolder { position: absolute; bottom: 4px; right: 4px; padding: 0; color: var(--sub); }
+.gameFolder:hover:not(:disabled) { color: var(--accent); }
+.utilityRow,.toolHead,.toolExtra,.textActions { display: flex; gap: 8px; align-items: center; }
+.utilityRow { min-height: 54px; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+.utilityRow:last-child { border: 0; }
+.utilityRow .name { font-size: 14px; }
+.utilityRow button,.toolHead button,.textActions button,.toolExtra button { padding: 0 9px; font-size: 13px; color: var(--sub); white-space: nowrap; }
+.utilityRow button:not(.snap),.textActions button { background-color: #ffffff09; }
+#utilityPanel button.positive { background: var(--accent); color: var(--base); font-weight: 600; }
+.toolHead { color: var(--sub); margin: 1px 0 4px; padding: 0 4px; min-height: 32px; }
+.toolHead > :first-child { margin-right: auto; }
+#utilityPanel small { color: var(--sub); font-size: 12px; }
+#utilityPanel button.switcher { padding: 4px; background: #ffffff1b; border-radius: 16px; width: 40px; height: 23px; justify-content: start; }
+.switcher::after { content: ""; width: 15px; height: 15px; border-radius: 50%; background: var(--sub); transition: transform .18s; }
+#utilityPanel .switcher[aria-pressed=true] { background: var(--accent); }
+.switcher[aria-pressed=true]::after { background: var(--base); transform: translateX(17px); }
+.toolEmpty { text-align: center; color: var(--sub); padding: 13vh 0; }
+.textBox,.reminderForm input,.serviceFilter { background: #0002; padding: 12px 14px; color: inherit; border: 1px solid var(--line); border-radius: 10px; width: 100%; user-select: text; outline: none; }
+.textBox { resize: none; height: calc(100% - 110px); min-height: 90px; font: 14px/1.6 Consolas,"Microsoft YaHei UI",monospace; tab-size: 4; scrollbar-width: thin; }
+.textBox:focus,.reminderForm input:focus,.serviceFilter:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.textActions,.toolExtra { flex-wrap: wrap; margin-top: 10px; }
+.toolExtra { color: var(--sub); padding-left: 2px; font-size: 13px; }
+.swatch { width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--line); }
+.reminderForm { gap: 9px; }
+.reminderForm input { flex: 1; min-width: 0; }
+.reminderForm button { height: 40px; padding: 0 17px; }
+.sensorPanel { font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.healthCards,.fanGrid { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 7px; }
+.healthCards > div,.sensorCaption,.fanGrid > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.healthCards > div { padding: 10px 12px; background: #ffffff09; border-radius: 10px; }
+.healthCards strong { font-size: 18px; color: var(--accent); white-space: nowrap; }
+.sensorCaption { margin: 12px 10px 6px; }
+.fanGrid { grid-template-columns: repeat(3,minmax(0,1fr)); row-gap: 2px; }
+.fanGrid > div { padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+.noFans { display: block; margin: 7px 10px; }
+#utilityPanel .moveScreen { color: var(--accent); }
+@media (max-width:570px) {
+  .healthCards,.fanGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .healthCards strong { font-size: 15px; }
+  .sensorCaption { flex-wrap: wrap; }
+  .utilityRow:has(.snapGrid) { flex-wrap: wrap; }
+  .utilityRow:has(.snapGrid) .info { flex-basis: 100%; }
+}
+#utilityPanel progress, #utilityPanel input[type=range] { width: 38%; accent-color: var(--accent); }
+.measure { width: 74px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+.snapGrid { display: flex; }
+.snapGrid .snap { min-width: 26px; padding: 0 3px; }
+.snap::before { content: ""; width: 19px; height: 15px; border: 1px solid #ffffff36; border-radius: 3px; background: linear-gradient(var(--accent),var(--accent)) left top/47% 47% no-repeat; }
+.snap.left::before,.snap.right::before { background-size: 47% 100%; }
+.snap.right::before,.snap.tr::before { background-position: right top; }
+.snap.bl::before { background-position: left bottom; }
+.snap.br::before { background-position: right bottom; }
+@media (max-height: 430px) {
+  .toolGrid button { height: 43px; }
+  .utilityRow { min-height: 44px; padding-block: 4px; }
+}

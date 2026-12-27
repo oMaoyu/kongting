@@ -1,0 +1,109 @@
+#diff {
+  overflow: auto;
+  position: relative;
+  background: #101419;
+  color: var(--text, #e7ecf1);
+  scrollbar-width: thin;
+  scrollbar-color: #404b59 transparent;
+  overscroll-behavior: contain;
+  user-select: text;
+}
+#diff .dv-sheet {
+  --dv-extra: 0px;
+  --dv-x: 0px;
+  --dv-add: #8edcb4;
+  --dv-del: #f59b9e;
+  font-family: var(--mono, "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace);
+  font-size: 13px;
+  line-height: 22px;
+  font-variant-ligatures: none;
+  tab-size: 4;
+  width: calc(100% + var(--dv-extra));
+  padding-bottom: 48px;
+}
+/* 共用一条横向滚动条，固定左右行号和分隔线。 */
+#diff .dv-body {
+  position: sticky;
+  left: 0;
+  width: calc(100% - var(--dv-extra));
+}
+#diff .dv-page { position: relative; }
+#diff .dv-row { display: flex; }
+#diff .dv-side {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  background-color: var(--dv-fill, transparent);
+}
+#diff .dv-side + .dv-side { border-left: 1px solid #34404d; }
+#diff .dv-row:hover .dv-side { box-shadow: inset 0 0 0 100vmax #c9e2f908; }
+#diff .dv-gap { background: repeating-linear-gradient(-45deg, #151a20, #151a20 2px, #12171d 2px, #12171d 5px); }
+#diff .dv-number, #diff .dv-sign {
+  user-select: none;
+  flex: none;
+  color: var(--dv-ink, #687787);
+  background-color: var(--dv-tint, #ffffff02);
+}
+#diff .dv-number {
+  box-sizing: content-box;
+  width: var(--dv-digits);
+  text-align: right;
+  padding: 0 9px 0 8px;
+  border-right: 1px solid #e0eeff0c;
+}
+#diff .dv-sign { width: 25px; text-align: center; background: none; font-weight: 600; }
+#diff .dv-code { min-height: 22px; min-width: 0; flex: 1; overflow: clip; }
+#diff .dv-text {
+  display: block;
+  width: max-content;
+  white-space: pre;
+  transform: translateX(var(--dv-x));
+  unicode-bidi: plaintext;
+}
+#diff .dv-wrap .dv-text {
+  width: auto;
+  padding-right: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transform: none;
+}
+#diff .dv-add { --dv-ink: var(--dv-add); --dv-fill: #153028; --dv-tint: #3ea56d1c; --dv-change: #2c6c4d; }
+#diff .dv-del { --dv-ink: var(--dv-del); --dv-fill: #351f26; --dv-tint: #df637315; --dv-change: #803845; }
+#diff .dv-changed { background: var(--dv-change); color: #f6fff8; padding-block: 2px; }
+#diff .dv-hunk, #diff .dv-notice {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  gap: 18px;
+  padding: 0 15px;
+  background: #1a232e;
+  color: #9fbed9;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#diff .dv-range { flex: none; }
+#diff .dv-context { overflow: hidden; text-overflow: ellipsis; color: #8e9fb1; }
+#diff .dv-selected {
+  color: var(--accent, #ffb469);
+  box-shadow: inset 3px 0 var(--accent, #ffb469);
+}
+#diff .dv-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted, #8e9aa9);
+  font-size: 13px;
+}
+#diff .dv-eof { color: #f2c084; font-size: 11px; margin-left: 2ch; user-select: none; }
+#diff .dv-notice { justify-content: center; color: var(--accent, #ffb469); }
+#diff .dv-comment { color: #8f9fad; }
+#diff .dv-keyword { color: #c4abf7; }
+#diff .dv-key { color: #95c8f2; }
+#diff .dv-type { color: #81d0cd; }
+#diff .dv-value { color: #f3b480; }
+#diff .dv-fn { color: #92bff8; }
+#diff .dv-string { color: #b1d5a4; }
+#diff .dv-hit { background: #8e683a; color: #fff6dd; }
+#diff .dv-current { background: var(--accent, #ffb469); color: #1a1713; }
+#diff .dv-code ::selection { background: #4673a3; color: white; }

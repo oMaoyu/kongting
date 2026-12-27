@@ -1,0 +1,530 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+
+internal static class Verify
+{
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        Application.EnableVisualStyles();
+        string folder = Path.GetFullPath(args[0]);
+        Directory.CreateDirectory(folder);
+        Environment.SetEnvironmentVariable("CODEX_HOME", folder);
+        using (var host = new Kutei(folder))
+        {
+            var handle = host.Handle;
+            host.BeginInvoke(new Action(async () => {
+                try { await host.VerifyWorkbench(); }
+                catch (Exception ex) { Console.WriteLine(ex); Environment.ExitCode = 1; }
+                finally { Application.ExitThread(); }
+            }));
+            Application.Run();
+        }
+    }
+}
+
+internal sealed partial class FileShelf
+{
+    internal void VerifyFolderPage(string home, string sample, Action<bool,string> expect)
+    {
+        SetTheme("stage");
+        LoadShelf();
+        foreach (var screen in Screen.AllScreens)
+        {
+            LayoutShelf(screen.Bounds);
+            ChangePage(ShelfPage.Recent);
+            var tab = TabBox(ShelfPage.Folders);
+            var point = PointToScreen(new Point((int)((tab.X+10)*scale), (int)((tab.Y+10)*scale)));
+            var data = new DataObject(DataFormats.FileDrop, new[] { sample });
+            var drop = new DragEventArgs(data, 0, point.X, point.Y, DragDropEffects.Copy, DragDropEffects.None);
+            OnDragEnter(drop);
+            OnDragDrop(drop);
+            expect(foldersPage && Items.SequenceEqual(new[] { sample }) && held.Count == 0 && screen.Bounds.Contains(Bounds),
+                "drop directory on pinned tab at scale " + scale);
+            using (var image = new Bitmap(Width, Height))
+            {
+                DrawToBitmap(image, ClientRectangle);
+                image.Save(Path.Combine(home, "shelf-" + (int)(scale * 100) + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+            var click = new MouseEventArgs(MouseButtons.Left, 1, (int)((width-48)*scale), (int)((TopOfList+25)*scale), 0);
+            OnMouseDown(click);
+            OnMouseUp(click);
+            expect(foldersPage && Items.Count == 0 && Directory.Exists(sample), "unpin via button at scale " + scale);
+        }
+    }
+}
+
+internal sealed partial class Kutei
+{
+    private Kutei() { }
+    internal Kutei(string folder) { home = folder; }
+    private int checks;
+    private Search.Result invoked;
+    private string gameAction;
+
+    private void Expect(bool ok, string label)
+    {
+        if (!ok) throw new InvalidOperationException("FAIL " + label);
+        Console.WriteLine("PASS " + label);
+        checks++;
+    }
+
+    private async Task WaitFor(string condition)
+    {
+        var clock = Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < 8000)
+        {
+            if (await panel.Core.ExecuteScriptAsync("!!(" + condition + ")") == "true") return;
+            await Task.Delay(40);
+        }
+        var state = await panel.Core.ExecuteScriptAsync("[document.title,document.querySelector('#error')?.textContent,window.faults,document.body.className]");
+        throw new TimeoutException(condition + " " + state);
+    }
+
+    private Task<string> Js(string script)
+    {
+        return panel.Core.ExecuteScriptAsync("(()=>{" + script + "})()");
+    }
+
+    private async Task CapturePanel(string name)
+    {
+        await Task.Delay(250);
+        using (var stream = File.Create(Path.Combine(home, name + ".png")))
+            await panel.Core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+    }
+
+    private void CheckMessage(string text)
+    {
+        var data = json.Deserialize<Dictionary<string,object>>(text);
+        string op = (string)data["type"];
+        if (op == "open") { invoked = results[(int)data["id"]]; return; }
+        if (op == "utility" && (string)data["op"] == "page") { PanelMessage(text); return; }
+        if (op == "utility") { gameAction = data["op"] + "/" + data["value"]; return; }
+        if (op == "search" || op == "pinDock" || op == "scenes" || op.StartsWith("alias") ||
+            op == "deskList" || op == "deskInfo" || op == "deskRemember") PanelMessage(text);
+    }
+
+    private async Task VerifyWallpaper(CoreWebView2Environment environment)
+    {
+        Expect(WallpaperEngine.IsRenderer(@"C:\app\wallpaper32.exe") && WallpaperEngine.IsRenderer("WALLPAPER64.EXE")
+            && WallpaperEngine.IsRenderer("webwallpaper32.exe") && !WallpaperEngine.IsRenderer("ui32.exe"),
+            "Wallpaper Engine renderer names exclude the picker");
+        var left = new Rectangle(-1920,0,1920,1080);
+        var main = new Rectangle(0,0,2880,1800);
+        Expect(WallpaperEngine.Covers(left, left) && !WallpaperEngine.Covers(left, main)
+            && WallpaperEngine.Covers(Rectangle.Union(left,main),main)
+            && !WallpaperEngine.Covers(new Rectangle(1430,890,20,20),main), "independent and spanning wallpapers");
+
+        using (var sandbox = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual,
+            Bounds = new Rectangle(-10000,-10000,main.Width,main.Height) })
+        using (desktop = new Surface(IntPtr.Zero))
+        using (panel = new Surface(sandbox.Handle))
+        {
+            var view = new DesktopView { id = "test", surface = panel, bounds = sandbox.Bounds };
+            displays.Add(view);
+            await panel.LoadPage(environment,"index.html?display=test&primary=1&resume=1",text => DisplayMessage(view,text));
+            view.ready = true;
+            displayParent = sandbox.Handle;
+            panel.ShowDesktop(view.bounds);
+            await Js("window.faults=[];window.onerror=m=>faults.push(m);$('#atmosphere [data-mode=rain]').click();settingsOpen(true)");
+            await WaitFor("$('#wallpaperMode [data-mode=auto]').ariaPressed==='true' && !document.hidden");
+            await CapturePanel("wallpaper-settings");
+            Expect(await Js("return !externalWallpaper && !$('#original').hidden && settings.scrollWidth<=settings.clientWidth") == "true",
+                "no engine keeps theme and settings fit");
+            var before = await Js("return [theme,layout,group.style.cssText,read('startupMode')]");
+            var live = new List<Rectangle> {view.bounds};
+            var empty = new List<Rectangle>();
+            ApplyWallpapers(sandbox.Handle,live);
+            await WaitFor("externalWallpaper && getComputedStyle($('.wall')).opacity==='0'");
+            Expect(await Js("return $('#air').hidden && $('#air').width===1 && $('#wallpaperSource').textContent==='Wallpaper Engine'" +
+                " && !group.hidden && !group.inert && !$('#weather').hidden && $('#original').hidden") == "true", "live wallpaper leaves widgets, stops weather paint");
+            await CapturePanel("wallpaper-live");
+            using (var frame = new Bitmap(Path.Combine(home,"wallpaper-live.png")))
+                Expect(frame.GetPixel(10,10).A == 0, "desktop surface truly transparent outside controls");
+            await Js("$('#wallpaperMode [data-mode=theme]').click()");
+            await Task.Delay(100);
+            ApplyWallpapers(sandbox.Handle,live);
+            await WaitFor("!externalWallpaper && getComputedStyle($('.wall')).opacity==='1'");
+            Expect(view.wallpaperMode == "theme" && await Js("return [theme,layout,group.style.cssText,read('startupMode')]") == before,
+                "manual override restores layout and weather preferences");
+            await Js("$('#wallpaperMode [data-mode=system]').click()");
+            await Task.Delay(100);
+            ApplyWallpapers(sandbox.Handle,empty);
+            await WaitFor("externalWallpaper && $('#wallpaperSource').textContent==='系统壁纸'");
+            await Js("loadDisplay(true);toggleClean();$('.wall').click()");
+            Expect(await Js("return read('wallpaperMode')==='system' && !group.inert && settings.hidden") == "true",
+                "display preference and clean mode click");
+            await Js("$('#wallpaperMode [data-mode=auto]').click();selectTheme('pokemon')");
+            await WaitFor("document.body.dataset.theme==='pokemon'");
+            ApplyWallpapers(sandbox.Handle,live);
+            await WaitFor("externalWallpaper && $('#wallpaperSource').textContent==='Wallpaper Engine'");
+            ApplyWallpapers(sandbox.Handle,empty);
+            await WaitFor("!externalWallpaper && getComputedStyle($('.wall')).opacity==='1'");
+            Expect(await Js("return read('theme')==='pokemon' && $('#pokemon').classList.contains('selected') && !faults.length") == "true",
+                "renderer exit restores the last chosen theme without script errors");
+            using (var second = new Surface(sandbox.Handle))
+            {
+                var other = new DesktopView { id = "other", surface = second, bounds = left };
+                displays.Add(other);
+                await second.LoadPage(environment, "index.html?display=other", text => DisplayMessage(other,text));
+                other.ready = true;
+                Expect(await second.Core.ExecuteScriptAsync("theme==='pokemon' && getComputedStyle(group).visibility==='hidden'") == "true",
+                    "shared theme with one widget group");
+                await second.Core.ExecuteScriptAsync("selectTheme('stage')");
+                await WaitFor("theme==='stage'");
+                Expect(await Js("return read('theme')==='stage'") == "true", "secondary theme reaches primary");
+                MoveWidgets(new Point(-960, 540), 0, 0, true);
+                await WaitFor("read('widgetDisplay')==='other' && getComputedStyle(group).visibility==='hidden'");
+                Expect(await second.Core.ExecuteScriptAsync("getComputedStyle(group).visibility==='visible' && layout.position.join()==='0.5,0.5'") == "true",
+                    "drag to left screen keeps one group and saves position");
+                using (var reopened = new Surface(sandbox.Handle))
+                {
+                    await reopened.LoadPage(environment, "index.html?display=other&resume=1", _ => { });
+                    reopened.Core.PostWebMessageAsJson(json.Serialize(new { type = "screens", ids = new[] { "test", "other" } }));
+                    Expect(await reopened.Core.ExecuteScriptAsync("getComputedStyle(group).visibility==='visible' && theme==='stage' && layout.position.join()==='0.5,0.5'") == "true",
+                        "reopening restores widget screen and position");
+                }
+                BroadcastDesktop(json.Serialize(new { type = "screens", ids = new[] { "test" } }));
+                await WaitFor("getComputedStyle(group).visibility==='visible'");
+                Expect(await second.Core.ExecuteScriptAsync("getComputedStyle(group).visibility==='hidden'") == "true",
+                    "disconnected monitor returns widgets to primary");
+                MoveWidgets(new Point(view.bounds.Left + 200, view.bounds.Top + 300), 0, 0, true);
+                await WaitFor("read('widgetDisplay')==='test' && getComputedStyle(group).visibility==='visible'");
+                Expect(await second.Core.ExecuteScriptAsync("getComputedStyle(group).visibility==='hidden'") == "true",
+                    "drag back to primary");
+            }
+            displays.Clear();
+        }
+        desktop = panel = null;
+        using (var bar = new Surface(IntPtr.Zero))
+        {
+            string command = null;
+            await bar.LoadPage(environment, "dock.html", text => command = text);
+            await bar.Core.ExecuteScriptAsync("document.querySelector('[data-action=shelf]').click()");
+            await Task.Delay(100);
+            Expect(command != null && command.Contains("shelf"), "dock opens shelf");
+            await bar.Core.ExecuteScriptAsync("document.querySelector('[data-action=games]').click()");
+            await Task.Delay(100);
+            Expect(command != null && command.Contains("games"), "dock opens Steam game center");
+            await bar.Core.ExecuteScriptAsync("renderApps([{key:'steam',name:'Steam'}],[{key:'steam',name:'Steam',id:'1:2'}]);" +
+                "document.querySelector('#apps button').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))");
+            await Task.Delay(100);
+            Expect(command.Contains("pinMenu") && command.Contains("1:2") &&
+                await bar.Core.ExecuteScriptAsync("document.querySelectorAll('#apps button').length") == "1",
+                "running pinned app uses one button with context menu");
+            foreach (var screen in Screen.AllScreens.OrderByDescending(s => s.Primary).Concat(new[] { Screen.PrimaryScreen }))
+            {
+                bar.DockScreen = screen;
+                bar.LayoutDock();
+                await Task.Delay(350);
+                var expected = await bar.Core.ExecuteScriptAsync("Math.round(document.body.getBoundingClientRect().height * devicePixelRatio)");
+                using (var graphics = bar.CreateGraphics())
+                    Expect(Math.Abs(bar.Region.GetBounds(graphics).Height - Int32.Parse(expected)) <= 1,
+                        "dock clip fits rendered bar on " + screen.DeviceName);
+            }
+        }
+    }
+
+    private async Task VerifyShelf(CoreWebView2Environment environment)
+    {
+        string message = null;
+        using (panel = new Surface(IntPtr.Zero))
+        {
+            panel.Bounds = new Rectangle(-10000, -10000, 680, 466);
+            await panel.LoadPage(environment, "shelf-preview.html", text => message = json.Deserialize<string>(text));
+            typeof(Surface).GetField("floating",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(panel, true);
+            panel.Show();
+            var note = Path.Combine(home, "说明.md");
+            File.WriteAllText(note, "预览 <b>保留原文</b>");
+            panel.Core.PostWebMessageAsJson(json.Serialize(new { name = "说明.md", path = note, previous = false, next = true,
+                paper = "#311925", shade = "#511927", ink = "#ffe4bd", accent = "#ffdd69" }));
+            panel.Core.PostWebMessageAsJson(json.Serialize(FileShelf.ReadPreview(note)));
+            await WaitFor("document.querySelector('pre').textContent.includes('保留原文')");
+            Expect(await Js("return !document.querySelector('pre b') && !document.querySelector('#next').disabled") == "true",
+                "markdown is shown as plain text");
+            await Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true}))");
+            await Task.Delay(100);
+            Expect(message == "folder", "preview sends locate on Ctrl+Enter");
+            var archive = Path.Combine(home, "资料.zip");
+            using (var file = File.Create(archive))
+            using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create))
+                zip.CreateEntry("目录/说明.md");
+            panel.Core.PostWebMessageAsJson(json.Serialize(FileShelf.ReadPreview(archive)));
+            await WaitFor("document.querySelector('pre').textContent.includes('目录/说明.md')");
+            Expect(!Directory.Exists(Path.Combine(home, "目录")), "ZIP listed without extraction");
+            panel.Core.PostWebMessageAsJson(json.Serialize(FileShelf.ReadPreview(Path.Combine(home, "wallpaper-settings.png"))));
+            await WaitFor("document.querySelector('img').naturalWidth>0");
+            Expect(await Js("return !document.querySelector('img').hidden && document.querySelector('pre').hidden") == "true", "shelf image loaded");
+            Expect(FileShelf.MediaKind("测试.MP4") == "video" && FileShelf.MediaKind("录音.mp3") == "audio", "media preview types");
+            var mediaFolder = Environment.GetEnvironmentVariable("KUTEI_TEST_MEDIA");
+            if (Directory.Exists(mediaFolder))
+            {
+                foreach (var file in Directory.GetFiles(mediaFolder))
+                {
+                    string kind = FileShelf.MediaKind(file);
+                    if (kind == null) continue;
+                    panel.Core.PostWebMessageAsJson(json.Serialize(new { path = file, name = Path.GetFileName(file) }));
+                    FileShelf.SendMedia(panel.Core, file, kind);
+                    await WaitFor("document.querySelector('" + kind + "').readyState>=1 || document.querySelector('pre').textContent.includes('无法播放')");
+                    Expect(await Js("return document.querySelector('" + kind + "').duration>0") == "true", "local " + kind + " metadata");
+                }
+            }
+        }
+        panel = null;
+    }
+
+    private sealed class TransferWindow : Form
+    {
+        protected override bool ShowWithoutActivation { get { return true; } }
+    }
+
+    private void VerifyMove()
+    {
+        if (Screen.AllScreens.Length != 2) return;
+        var primary = Screen.PrimaryScreen;
+        var secondary = Screen.AllScreens.Single(s => !s.Primary);
+        using (var form = new TransferWindow { Text = "空庭移屏测试", StartPosition = FormStartPosition.Manual,
+            Opacity = 0, Bounds = new Rectangle(primary.Bounds.X+120, primary.Bounds.Y+160, 680, 420) })
+        {
+            form.Show();
+            var original = form.Bounds;
+            Expect(arrange.Apply(form.Handle, "transfer") && Screen.FromHandle(form.Handle).Equals(secondary),
+                "send live window to secondary monitor");
+            Expect(secondary.WorkingArea.Contains(form.Bounds) && arrange.Apply(form.Handle, "transfer") &&
+                Screen.FromHandle(form.Handle).Primary, "move back from mixed DPI monitor");
+            Expect(arrange.Apply(form.Handle, "restore") && form.Bounds == original, "restore original bounds after transfer");
+            form.WindowState = FormWindowState.Maximized;
+            Expect(arrange.Apply(form.Handle, "transfer") && Screen.FromHandle(form.Handle).Equals(secondary) &&
+                form.WindowState == FormWindowState.Maximized, "transfer maximized window");
+            Expect(arrange.Apply(form.Handle, "restore") && Screen.FromHandle(form.Handle).Primary &&
+                form.WindowState == FormWindowState.Maximized, "restore maximized window to original screen");
+        }
+    }
+
+    private async Task VerifyTools()
+    {
+        await Js("show('tools');utilityPanel.open('games')");
+        await WaitFor("$('.gameFilter') && !$('.gameFilter').disabled");
+        Expect(await Js("return document.querySelectorAll('.gameCard').length") == search.Games.Length.ToString(),
+            "Steam game grid matches installed library");
+        if (search.Games.Length > 0)
+        {
+            await CapturePanel("games");
+            await Js("$('.gameFilter').value='____no_games____';$('.gameFilter').dispatchEvent(new Event('input'))");
+            Expect(await Js("return !$('.gameCard') && !!$('.toolEmpty')") == "true", "Steam filter no matches");
+            await Js("$('.gameFilter').value='" + search.Games[0].Id + "';$('.gameFilter').dispatchEvent(new Event('input'))");
+            Expect(await Js("return !!$('.gameFolder') && $('.toolBody').scrollWidth<=$('.toolBody').clientWidth") == "true",
+                "Steam filters by app ID, with folder action and no overflow");
+            await Js("$('.gameFolder').click()");
+            await Task.Delay(100);
+            Expect(gameAction == "gameFolder/" + search.Games[0].Id, "folder control sends correct Steam ID");
+            await Js("$('.gameFilter').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+            await Task.Delay(100);
+            Expect(gameAction == "launchGame/" + search.Games[0].Id, "Enter requests selected game without launching during tests");
+        }
+        await Js("utilityPanel.open('windows')");
+        await WaitFor("$('.toolBody .utilityRow') || $('.toolBody .toolEmpty')?.textContent.length");
+        Expect(await Js("return $('.toolBody').scrollWidth<=$('.toolBody').clientWidth && (!$('.utilityRow') || " +
+            (Screen.AllScreens.Length > 1 ? "!!$('.moveScreen')" : "!$('.moveScreen')") + ")") == "true", "window management transfer control");
+        await Js("utilityPanel.open('health')");
+        await WaitFor("$('.sensorPanel')");
+        Console.WriteLine("Sensors " + await Js("return $('.sensorPanel').innerText"));
+        Expect(await Js("return $('.toolBody').scrollWidth<=$('.toolBody').clientWidth && $('.healthCards').innerText.includes('显存')") == "true",
+            "health center GPU and cooling display");
+        await CapturePanel("health");
+    }
+
+    internal async Task VerifyWorkbench()
+    {
+        VerifyMove();
+        var liveTray = new TrayCatalog().Read();
+        Expect(liveTray.Select(e => e.id).Distinct().Count() == liveTray.Count, "unique live tray action IDs");
+        var promoted = liveTray.Where(e => e.promoted).ToList();
+        foreach (var instances in promoted.Where(e => e.number > 0).GroupBy(e => e.path))
+        {
+            var buttons = instances.Select(e => TrayActions.Find(promoted, e)).ToList();
+            Expect(buttons.All(b => b != null) && buttons.Select(b => b.CurrentBoundingRectangle.left).Distinct().Count() == instances.Count(),
+                "each live instance maps to a different tray button");
+        }
+        var trayItems = new[] { "Lark", "Weixin", "QQ", "FanControl", "steam", "service" }
+            .Select(name => new TrayCatalog.Entry { path = name + ".exe", tip = "", orderIndex = 0 }).ToList();
+        var labels = new[] { "Lark", "微信", "QQ 消息", "", " Fan Control Temperature", "NVIDIA", "Steam", "" };
+        Expect(TrayActions.MatchButton(trayItems, labels, trayItems[2]) == 2, "tray dynamic QQ tooltip");
+        Expect(TrayActions.MatchButton(trayItems, labels, trayItems[1]) == 1, "tray localized name between anchors");
+        Expect(TrayActions.MatchButton(trayItems, labels, trayItems[3]) == 4, "tray extra button before Fan Control");
+        Expect(TrayActions.MatchButton(trayItems, labels, trayItems[5]) == 7, "tray unnamed item after extra buttons");
+        Expect(TrayActions.MatchButton(trayItems, new[] { "Lark", "", "", "QQ" }, trayItems[1]) == -1,
+            "tray ambiguous gap never clicks a neighbor");
+        Expect(TrayActions.MatchButton(trayItems, new[] { "QQ", "QQ 音乐" }, trayItems[2]) == -1,
+            "tray duplicate prefixes cannot select the wrong app");
+        var samples = Path.Combine(home, "Workspaces");
+        Directory.CreateDirectory(samples);
+        var project = Path.Combine(samples, "AI 服务端.code-workspace");
+        File.WriteAllText(project, @"{""folders"":[{""path"":""../server/game""},{""path"":""../server/shared""}]}");
+        var description = DeskProject.Describe(project, null, false);
+        var folderFile = Path.Combine(home, "folders.dat");
+        var favorites = new ShelfFolders(folderFile);
+        Expect(favorites.Items.Count == 0, "no preset folders");
+        favorites.Add(new[] { samples, samples + Path.DirectorySeparatorChar, project });
+        var reloaded = new ShelfFolders(folderFile);
+        Expect(reloaded.Items.SequenceEqual(new[] { samples }), "pinned folders survive reload and exclude files and duplicates");
+        reloaded.Remove(samples);
+        Expect(new ShelfFolders(folderFile).Items.Count == 0 && Directory.Exists(samples) && File.Exists(project),
+            "unpin keeps the folder and all its contents");
+        using (var drawer = new FileShelf(Path.Combine(home, "shelf-test.dat"))) drawer.VerifyFolderPage(home, samples, Expect);
+        Expect(description.folder == Path.Combine(home, "server"), "workspace common folder");
+        Expect(DevLayout.MatchesTitle("engine.go - AI 服务端 (工作区) - Visual Studio Code", project)
+            && !DevLayout.MatchesTitle("main.go - AI 客户端 (工作区) - Visual Studio Code", project), "VS Code title matching");
+        var profile = new ProjectBook();
+        profile.Remember(description, null);
+        profile.Remember(description, null);
+        profile.Write(BookFile);
+        book = ProjectBook.Read(BookFile);
+        Expect(book.recent.Count == 1 && LastProjectTitle == "AI 服务端", "session encrypted roundtrip");
+        Development.CodexEnabled = Development.ReviewEnabled = false;
+        UpdateCatalog();
+        await search.Apps.Load();
+        LoadPins();
+        var steam = search.Apps.Executable("Steam");
+        if (steam != null)
+        {
+            Expect(DockWindows.AppPath(Path.Combine(Path.GetDirectoryName(steam), @"bin\cef\cef.win64\steamwebhelper.exe"))
+                .Equals(steam, StringComparison.OrdinalIgnoreCase), "Steam helper and launcher share one button");
+        }
+        var example = File.Exists(steam) ? steam : Application.ExecutablePath;
+        var pinKey = Path.GetFileNameWithoutExtension(example).ToLowerInvariant();
+        SetDockPin(pinKey, example, "Example");
+        LoadPins();
+        Expect(shortcuts[pinKey] == example && shortcuts.Count + 1 == pins.Count, "dock pin survives reload without duplicates");
+        SetDockPin(pinKey, null, null);
+        LoadPins();
+        Expect(!shortcuts.ContainsKey(pinKey), "unpin survives reload");
+        var query = new Func<string, List<Search.Result>>(s => search.Find(s, CancellationToken.None));
+        search.RefreshGames();
+        Console.WriteLine("Installed Steam games: " + search.Games.Length + ", with artwork: " + search.Games.Count(g => g.Header != null));
+        Expect(query("游戏中心")[0].path == "tools.games" && query("游戏模式")[0].path == "game", "game center and game mode are separate");
+        Expect(query("游戏").Count(g => g.kind == "game") == search.Games.Length, "all Steam games searchable");
+        Expect(SteamGames.LaunchUri(12345) == "steam://run/12345", "Steam launch URI without starting a game");
+        Expect(query("跨屏")[0].path == "tools.windows" && query("显存")[0].path == "tools.health", "hardware and window commands");
+        Expect(query("项目 服务端")[0].path == project, "project name lookup");
+        Expect(query("恢复现场")[0].path == "resume", "resume command");
+        Expect(query("wifi")[0].exactShortcut && query("wifi")[0].path == "wifi", "early command result");
+        Expect(!query("git").Any(r => r.kind == "command" && r.path == "review"), "disabled review hidden");
+        var random = new Random(78);
+        string[] words = {"WiFi","git","demo","main.go","服务端","空庭","userInfo","game_test.go","yX","shared"};
+        for (int i = 0; i < 5000; i++)
+        {
+            string name = words[random.Next(words.Length)] + "_" + words[random.Next(words.Length)];
+            string word = words[random.Next(words.Length)];
+            string term = word.Substring(0, random.Next(1, word.Length + 1));
+            if (i % 3 == 0) term += " " + words[random.Next(words.Length)];
+            var match = new Match(term);
+            var entry = new FileCatalog.Entry(name, "D:\\游戏\\git", false);
+            if (match.Score(name, entry.Folder, false) != match.Score(name, entry.Folder, false, entry.Initials, entry.Letters))
+                throw new Exception("file search regression " + term);
+        }
+        Expect(true, "5000 optimized and unfiltered match comparisons");
+        var environment = await CoreWebView2Environment.CreateAsync(null,Path.Combine(home,"WebView"));
+        await VerifyWallpaper(environment);
+        await VerifyShelf(environment);
+        panel = new Surface(IntPtr.Zero);
+        typeof(Surface).GetField("floating",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(panel, true);
+        panel.Location = new Point(-10000,-10000);
+        await panel.LoadPage(environment,"quick.html",CheckMessage);
+        Expect(await Js("return document.hidden") == "true", "initial hidden controller");
+        panel.Show();
+        int dpi = Int32.Parse(await Js("return Math.round(devicePixelRatio*96)"));
+        Console.WriteLine("Panel DPI " + dpi);
+        panel.ClientSize = new Size(686 * dpi / 96, 512 * dpi / 96);
+        await Js("window.faults=[];window.onerror=m=>faults.push(m);");
+        mode = "desk";
+        Send(new {type="show",mode,theme="steins",editor="VS Code",codex=false,git=false});
+        await WaitFor("!$('#deskDetail').hidden && $('#deskList').childElementCount===1");
+        await CapturePanel("desk");
+        await Js("$('#deskAlias').click()");
+        await WaitFor("$('#aliasDialog').open");
+        await Js("$('#aliasKey').value='git';$('#aliasSave').click()");
+        await WaitFor("$('#aliasError').textContent.length>0");
+        Expect(book.shortcuts.Length == 0, "protected built-in command");
+        await Js("$('#aliasKey').value='FW';$('#aliasSave').click()");
+        await WaitFor("!$('#aliasDialog').open && $('#deskAlias span').textContent==='fw'");
+        Expect(ProjectBook.Read(BookFile).shortcuts.Single().key == "fw", "F2 alias persistence");
+        bool rejected = false;
+        try { search.ChangeShortcut(book.shortcuts, query("wifi")[0], "FW"); }
+        catch (ArgumentException) { rejected = true; }
+        Expect(rejected, "duplicate aliases rejected");
+        await Js("$('#deskTrack').click()");
+        await WaitFor("$('#deskTrack').getAttribute('aria-pressed')==='false'");
+        Expect(!ProjectBook.Read(BookFile).remember && LastProjectTitle == null, "pause session capture");
+        await Js("$('#deskTrack').click()");
+        await WaitFor("$('#deskTrack').getAttribute('aria-pressed')==='true'");
+        Development.ReviewEnabled = true;
+        mode = "search";
+        Send(new {type="show",mode,theme="pokemon",editor="VS Code",codex=true,git=true});
+        await WaitFor("mode==='search'");
+        if (steam != null)
+        {
+            await Js("query.value='Steam';query.dispatchEvent(new Event('input'))");
+            await WaitFor("list.firstElementChild?.querySelector('.dockPin[aria-pressed=false]')");
+            await Js("list.firstElementChild.querySelector('.dockPin').click()");
+            await WaitFor("list.firstElementChild?.querySelector('.dockPin[aria-pressed=true]')");
+            Expect(shortcuts.ContainsKey("steam") && !results[0].pinned, "search binds Steam independently from search favorites");
+            await CapturePanel("dock-pin");
+            await Js("list.firstElementChild.querySelector('.dockPin').click()");
+            await WaitFor("list.firstElementChild?.querySelector('.dockPin[aria-pressed=false]')");
+            Expect(!shortcuts.ContainsKey("steam"), "search unpins Steam");
+        }
+        foreach (string word in new[]{"git","fw","wifi"})
+        {
+            invoked = null;
+            await Js("query.value='" + word + "';query.dispatchEvent(new Event('input'));query.dispatchEvent(new Event('compositionend'));"+
+                "query.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',bubbles:true}))");
+            await WaitFor("list.firstElementChild?.dataset.exact==='true'");
+            await Task.Delay(150);
+            Expect(invoked != null && (word == "fw" ? invoked.path == project && invoked.kind == "editor" :
+                invoked.path == (word=="git"?"review":"wifi")), "IME Enter " + word);
+        }
+        await Js("query.value='fw';query.dispatchEvent(new Event('input'))");
+        await WaitFor("list.firstElementChild?.dataset.kind==='editor'");
+        await CapturePanel("search");
+        Expect(await Js("return document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight") == "true","search fits screen");
+        await Js("query.dispatchEvent(new KeyboardEvent('keydown',{key:'F2',bubbles:true}))");
+        await WaitFor("$('#aliasDialog').open && $('#aliasKey').value==='fw'");
+        await CapturePanel("alias");
+        await Js("$('#aliasRemove').click()");
+        await WaitFor("!$('#aliasDialog').open");
+        Expect(ProjectBook.Read(BookFile).shortcuts.Length == 0, "alias removal");
+        await Js("show('scenes')");
+        await WaitFor("!$('#sceneResume').hidden");
+        await CapturePanel("scene");
+        await Js("show('search');query.value='git';query.dispatchEvent(new Event('input'));query.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+        await WaitFor("list.firstElementChild?.dataset.exact==='true'");
+        Expect(invoked != null && invoked.path == "review", "Enter before results");
+        await Js("show('search');query.value='wifi';query.dispatchEvent(new Event('input'));query.value='git';query.dispatchEvent(new Event('input'))");
+        await WaitFor("list.firstElementChild?.querySelector('.name').textContent==='Git 审阅'");
+        await Task.Delay(170);
+        Expect(results.Count > 0 && results[0].path=="review","stale results cancelled");
+        await VerifyTools();
+        HidePanel();
+        await Task.Delay(14500);
+        Expect(panel.Core.IsSuspended, "hidden panel suspended");
+        panel.Show();
+        mode = "search";
+        Send(new {type="show",mode,theme="stage",editor="VS Code",codex=true,git=true});
+        await WaitFor("mode==='search' && list.firstElementChild");
+        Expect(!panel.Core.IsSuspended && await Js("return faults.length") == "0", "wake and script health");
+        prefs.privacy = true;
+        UpdateCatalog();
+        Expect(search.Shortcuts.Length == 0 && search.Projects.Length == 0 && LastProjectTitle == null,"privacy");
+        Console.WriteLine("Assertions: " + checks);
+    }
+}

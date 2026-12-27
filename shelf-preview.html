@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>快速预览</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      --paper: #1d211f; --shade: #34302a; --ink: #ffe4bd; --accent: #ffb466;
+      height: 100vh; margin: 0; padding: 12px 16px 15px; display: flex; flex-direction: column;
+      color-scheme: dark; color: var(--ink); font: 13px "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      background: linear-gradient(145deg, var(--shade), var(--paper) 72%);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 18px; user-select: none;
+    }
+    header { display: flex; align-items: center; gap: 3px; margin-bottom: 12px; }
+    header div { flex: 1; min-width: 0; margin-right: 6px; }
+    strong, small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    strong { font-size: 15px; }
+    small { font-size: 11px; margin-top: 4px; opacity: .75; }
+    button {
+      width: 33px; height: 33px; display: grid; place-items: center; color: var(--ink);
+      border: none; border-radius: 9px; background: transparent; cursor: pointer;
+    }
+    button:hover:enabled, button:focus-visible { color: var(--accent); background: #ffffff17; }
+    button:disabled { opacity: .3; cursor: default; }
+    svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+    main { flex: 1; min-height: 0; display: grid; place-items: center; grid-template: 100% / 100%; overflow: hidden; border-radius: 12px; background: #0003; }
+    pre, img, video { width: 100%; height: 100%; object-fit: contain; }
+    audio { width: min(90%, 480px); }
+    pre { padding: 13px 16px; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+      user-select: text; font: 13px/1.7 Consolas, "Microsoft YaHei UI", monospace; tab-size: 4; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong></strong><small></small></div>
+    <button id="previous" aria-label="上一项" title="上一项 (↑)"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>
+    <button id="next" aria-label="下一项" title="下一项 (↓)"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+    <button id="folder" aria-label="打开所在文件夹" title="打开所在文件夹 (Ctrl + Enter)"><svg viewBox="0 0 24 24"><path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h20"/></svg></button>
+    <button id="close" aria-label="收起预览" title="收起预览 (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </header>
+  <main>
+    <pre></pre><img hidden alt="文件预览">
+    <video controls hidden preload="metadata" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video>
+    <audio controls hidden preload="metadata" controlslist="nodownload noremoteplayback"></audio>
+  </main>
+  <script>
+    const host = window.chrome.webview;
+    const $ = selector => document.querySelector(selector);
+    for (const button of document.querySelectorAll("button")) button.onclick = () => host.postMessage(button.id);
+    addEventListener("keydown", event => {
+      const key = event.ctrlKey && event.key === "Enter" ? "folder" :
+        ({Escape: "close", F3: "close", ArrowUp: "previous", ArrowDown: "next"})[event.key];
+      if (key) { event.preventDefault(); $("#" + key).click(); }
+    });
+    const text = $("pre");
+    host.addEventListener("message", async ({data, additionalObjects}) => {
+      if (data.name != null) {
+        for (const key of ["paper", "shade", "ink", "accent"]) document.body.style.setProperty("--" + key, data[key]);
+        $("strong").textContent = data.name || data.path;
+        $("small").textContent = $("small").title = data.path;
+        $("#previous").disabled = !data.previous;
+        $("#next").disabled = !data.next;
+        for (const media of document.querySelectorAll("audio[src],video[src]")) {
+          media.onerror = null;
+          URL.revokeObjectURL(media.src);
+          media.removeAttribute("src");
+          media.load();
+          media.hidden = true;
+        }
+        $("img").hidden = true;
+        $("img").removeAttribute("src");
+        text.hidden = false;
+        text.textContent = "正在读取…";
+        text.scrollTop = 0;
+        return;
+      }
+      if (data.detail) $("small").textContent = data.detail;
+      text.hidden = !!(data.image || data.media);
+      if (data.image) {
+        $("img").src = data.image;
+        $("img").hidden = false;
+      } else if (data.media) {
+        const player = $(data.media);
+        player.hidden = false;
+        player.onerror = () => {
+          player.hidden = true;
+          text.hidden = false;
+          text.textContent = "无法播放，请检查文件或媒体编码。";
+        };
+        try {
+          const file = await additionalObjects[0].getFile();
+          if ($("small").title === data.path) player.src = URL.createObjectURL(file);
+        } catch {
+          if ($("small").title === data.path) player.onerror();
+        }
+      } else text.textContent = data.text;
+    });
+  </script>
+</body>
+</html>

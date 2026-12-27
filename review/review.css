@@ -1,0 +1,186 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#101419;--side:#14191f;--raised:#1c232c;--hover:#222a34;--line:#2b3139;--muted:#92a0b0;--text:#e7ecf1;--accent:#ffb469;--green:#6bd4a3;--red:#ff8a91;--mono:"Cascadia Mono",Consolas,"Microsoft YaHei UI",monospace;
+font:13px "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--text);background:var(--bg);scrollbar-width:thin;scrollbar-color:#37414e transparent}
+body{height:100vh;display:flex;overflow:hidden;margin:0;user-select:none}
+button,input{border:none;outline:0;color:inherit;font:inherit;background:none}
+button,i[data-icon],.icon,header,footer,nav,.field,#context,#baseRow,.filesHeader,#fileBar,#tools,.segments,#findBar,#picker label,.stats,.readonly{display:flex;align-items:center}
+button{min-width:26px;min-height:28px;justify-content:center;gap:6px;padding:3px 6px;border-radius:6px;white-space:nowrap;cursor:pointer;color:var(--muted);transition:background .14s,color .14s}
+button:hover:enabled{color:var(--text);background:var(--hover)}
+button:focus-visible,.field:focus-within,#findBar:focus-within{box-shadow:0 0 0 1px var(--accent)}
+button[aria-pressed=true]{color:var(--accent);background:#ffb46914}
+button:disabled{opacity:.35;cursor:default}
+button svg,i svg{flex:none;width:16px;height:16px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+input{padding:0;width:100%;min-width:0;user-select:text;caret-color:var(--accent)}
+input::placeholder{color:#81909f}
+kbd{font:11px "Segoe UI";color:var(--muted);white-space:nowrap;border:1px solid #35404a;border-radius:4px;padding:1px 5px}
+strong,b{font-weight:600}
+h4{font-size:12px;font-weight:500;color:var(--muted);margin:14px 10px 6px;display:flex;align-items:center;gap:8px}
+h4 span{font:11px var(--mono);margin-left:auto}
+.clip,.repo span,.repo small,.fileName,.parent,.branch span,.branchOpt span,.commit strong,#projectName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.scroll{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#37414e transparent}
+main,#content,#panes,#diff,#code,#files,#repoList,#commits{flex:1;min-width:0;min-height:0}
+main,#content,#projects,#code,#changes,#history{display:flex;flex-direction:column;overflow:hidden}
+header{height:60px;flex:none;border-bottom:1px solid var(--line)}
+#projects{width:clamp(202px,17.5vw,270px);background:var(--side);border-right:1px solid var(--line);flex:none}
+body.compact #projects{display:none}
+.brand{gap:7px;padding:0 9px 0 14px;white-space:nowrap}
+.brand b{letter-spacing:1px;font-size:17px}
+.brand span{font-weight:500;font-size:13px;color:#b6bec8}
+.brand button{padding-inline:3px}
+#addRoot{margin-left:auto}
+.groupBar:hover .removeRoot,.groupBar:focus-within .removeRoot,.repo:hover .removeRoot,.repo:focus-within .removeRoot{opacity:1}
+.removeRoot{opacity:0}
+.repo.solo{margin-top:8px;padding:8px;color:var(--muted)}
+.repo.solo .pin{right:26px}
+.repo.solo .removeRoot{position:absolute;right:2px;min-width:23px;padding:0}
+.repo.solo:is(:hover,:focus-within)>div{max-width:calc(100% - 74px)}
+.repo.solo .currentBranch{font-family:var(--mono)}
+.repo .pin:hover{color:var(--accent)}
+.removeRoot:hover:enabled{color:var(--red)}
+#dropHint{position:fixed;inset:10px;z-index:10;border:2px dashed var(--accent);border-radius:16px;background:#101419ee;color:var(--accent);font-size:19px;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none}
+#dropHint svg{width:32px;height:32px}
+#sync{font-size:12px;flex:none}
+#sync[data-state=busy],#sync[data-state=error]{color:var(--accent)}
+#sync[data-state=ok] i{color:var(--green)}
+#sync:disabled{opacity:.9}
+#counterpart{font-size:12px;color:var(--accent);background:#ffb4690e;padding-inline:9px}
+@media(max-width:960px){#sync span{display:none}}
+@media(min-width:991px) and (max-width:1190px){.brand{gap:5px;padding-inline:9px}.brand>svg{width:24px}}
+.field{gap:9px;color:var(--muted);background:#0d1116;border:1px solid var(--line);padding:0 10px;height:34px;border-radius:7px;flex:none;margin:12px}
+.field input{color:var(--text)}
+.field svg{width:15px;height:15px}
+#repoSearch{margin-bottom:2px}
+#repoList,#files,#commits,#branchList{padding:0 8px 8px}
+.groupBar{display:flex;align-items:center;gap:4px;margin:8px 0 3px}
+.groupToggle{flex:1;min-width:0;justify-content:flex-start;gap:6px;color:#b7c1cf;padding:5px 7px}
+.groupToggle b{font-weight:550}
+.groupToggle span{margin-left:auto;color:var(--muted);font:11px var(--mono)}
+.groupToggle svg{height:15px;width:15px}
+.repoGroup{position:relative}
+.repoGroup:has(.groupBar + .repo)::before{content:"";position:absolute;top:32px;bottom:9px;left:14px;width:1px;background:var(--line)}
+.repoGroup .repo:not(.solo){margin-left:20px;width:calc(100% - 20px);padding-left:7px}
+.repo,.file,.commit,.branchOpt{border-radius:7px;width:100%;justify-content:flex-start;text-align:left;padding:9px;gap:9px;margin-top:2px;position:relative}
+.repo.active,.file.active,.commit.active,.branchOpt.active{background:#ffb46912}
+.repo.active:before,.file.active:before{content:"";position:absolute;top:10px;bottom:10px;background:var(--accent);left:0;width:2px;border-radius:3px}
+.repo>div,.file>div,.commit>div,.branchOpt>span{flex:1;min-width:0}
+.repo span,.repo small,.fileName,.parent,.commit strong{display:block}
+.repo span,.fileName,.commit strong,.branchOpt>span{color:var(--text);line-height:20px;font-size:13px;font-weight:500}
+.repo.active span,.file.active .fileName,.commit.active strong,.branchOpt[aria-selected=true] span{color:var(--accent)}
+.repo small,.parent{font-size:11.5px;line-height:17px}
+.repo small{font-family:var(--mono)}
+.repo .location{font:11.5px/17px "Segoe UI","Microsoft YaHei UI",sans-serif;color:#a9b4c1}
+.repo .badge{color:var(--accent);font:11px var(--mono);min-width:19px;padding:3px 4px;text-align:center;border-radius:5px;background:#ffb46916}
+.repo .pin{display:none;width:23px;min-width:0;padding:0;position:absolute;right:5px;top:50%;transform:translateY(-50%)}
+.repo:hover .pin,.repo:focus-within .pin{display:flex}
+.repo:hover .badge,.repo:focus-within .badge{visibility:hidden}
+.repo.star>svg{color:var(--accent)}
+footer{height:39px;flex:none;border-top:1px solid var(--line);padding:0 11px;justify-content:space-between;font-size:12px;color:var(--muted)}
+#dirtyOnly b{font:12px var(--mono);color:var(--accent)}
+.top{background:var(--side);gap:7px;padding:0 15px}
+#projectName{font-size:15px;flex:1;max-width:26%;margin-right:10px}
+#modes{height:100%;gap:3px;margin-right:auto}
+#modes button{height:100%;border-radius:0;position:relative;font-weight:500;gap:7px;padding-inline:14px}
+#modes button[aria-pressed=true]{color:var(--accent);background:linear-gradient(transparent,#ffb46909)}
+#modes button[aria-pressed=true]:after{position:absolute;content:"";height:2px;background:var(--accent);bottom:0;left:8px;right:8px}
+#changeCount:not(:empty){font:11px var(--mono);padding:2px 5px;border-radius:5px;background:#ffffff0c}
+.readonly{font-size:12px;gap:5px;color:var(--muted);padding-right:13px;border-right:1px solid #343c47}
+.readonly svg{width:14px}
+#context{height:51px;flex:none;padding:0 18px;gap:11px;border-bottom:1px solid var(--line)}
+#period{display:flex;gap:14px;align-items:center;padding:5px 18px;font-size:12px;white-space:nowrap;background:#ffb4690e;color:var(--muted);border-bottom:1px solid var(--line)}
+#period strong,#endPeriod,.file .changed{color:var(--accent)}
+#endPeriod{margin-left:auto;flex:none}
+#resumed{margin:0 9px 5px;display:block;text-align:left;color:var(--accent);font-size:12px}
+#resumed:disabled{opacity:1;color:var(--muted)}
+.file .changed{font-size:11px;white-space:nowrap}
+#baseRow{gap:10px;min-width:0}
+#baseRow:not([hidden])~#target,#baseRow{max-width:34%}
+.branch{font:12.5px var(--mono);min-width:0;max-width:48%;color:var(--text);background:#1c232b;border:1px solid #343b45;padding:5px 10px}
+#base{max-width:75%}
+.branch svg:first-child{color:var(--accent);width:15px}
+.branch:disabled{opacity:1;color:#d4dee8}
+.hint,#contextHint{font-size:12px;color:var(--muted);white-space:nowrap}
+#merge,#showHidden{font-size:12px;padding:4px 8px}
+#showHidden{border:1px solid var(--line);flex:none}
+#showHidden[aria-pressed=true]{border-color:#ffb46940}
+#totals{margin-left:auto;white-space:nowrap}
+.stats{font:11.5px var(--mono);gap:6px;white-space:nowrap}
+.stats em{font-style:normal;color:var(--green)}
+.stats i{font-style:normal;color:var(--red)}
+#panes{display:flex}
+#changes{flex:none;width:clamp(234px,22vw,335px);background:#12171d;border-right:1px solid var(--line)}
+#history{height:42%;min-height:140px;border-bottom:1px solid var(--line);resize:vertical;max-height:76%}
+#history .field{margin-bottom:5px;height:31px}
+.commit{padding:7px 10px;gap:11px}
+.commit:after{content:"";position:absolute;left:13px;top:-1px;height:calc(100% + 2px);border-left:1px solid #374250}
+.commit:before{content:"";flex:none;width:7px;height:7px;border:1px solid var(--muted);border-radius:50%;z-index:1;background:#161b21}
+.commit.active:before{background:var(--accent);border-color:var(--accent)}
+.commit small{display:flex;align-items:center;gap:7px;font-size:11.5px;line-height:19px}
+.commit small span{flex:1}
+code{font:11.5px var(--mono)}
+.filesHeader{height:45px;flex:none;padding:0 10px 0 16px;gap:6px}
+.filesHeader span{font:12px var(--mono);color:var(--muted);margin-right:auto}
+#filterRow{margin-top:0}
+.file{align-items:center;padding:7px 8px;gap:7px}
+.file .status{font:600 12px var(--mono);width:16px;text-align:center;color:var(--accent)}
+.file .A,.file .seen{color:var(--green)}
+.file .D,.file .U{color:var(--red)}
+.file .R{color:#85bafb}
+.file .stats{flex-direction:column;align-items:flex-end;font-size:11px;gap:2px}
+.file.seen .fileName{opacity:.63}
+.file .hiddenMark{color:var(--muted);font-size:11px;white-space:nowrap}
+#files h4{margin-top:8px;font-size:11.5px}
+#progress div{width:40%;height:4px;background:#2a323c;border-radius:10px;overflow:hidden}
+#progress i{display:block;height:100%;background:var(--green);transition:width .2s}
+#commitInfo{flex:none;padding:12px 17px;border-bottom:1px solid var(--line)}
+#commitInfo strong{display:block;font-size:14px;line-height:21px;user-select:text;overflow-wrap:anywhere;max-height:63px;overflow:auto}
+#commitInfo div{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:4px}
+#commitInfo button{font:12px var(--mono);min-height:21px;padding:2px 5px;color:var(--accent);background:#ffb4690f}
+#commitInfo svg{width:13px;height:13px}
+#commitInfo details{margin-top:5px;font-size:12px;color:var(--muted)}
+#commitInfo summary{cursor:pointer;width:max-content}
+#commitInfo p{white-space:pre-wrap;user-select:text;max-height:15vh;overflow:auto;margin:5px 0 0;overflow-wrap:anywhere;color:var(--text)}
+#fileBar,#tools{gap:4px;flex:none;background:#151b22;border-bottom:1px solid var(--line);padding:0 13px}
+#fileBar{height:45px}
+#filename{margin-right:auto;font:12px var(--mono);user-select:text;direction:rtl;text-align:left;unicode-bidi:plaintext;overflow:hidden}
+#read{border:1px solid #37414b;font-size:12px;padding:0 10px;margin-left:6px}
+#read[aria-pressed=true]{color:var(--green);border-color:#6bd4a340;background:#6bd4a310}
+#tools{height:39px;background:#12171d;font-size:12px}
+#tools button{font-size:12px;min-height:24px}
+#tools svg{width:15px;height:15px}
+.segments{padding:2px;background:#090d12;border-radius:6px;margin-right:5px}
+.segments button{padding:2px 10px}
+.segments button[aria-pressed=true]{background:#2b3541;color:var(--text)}
+.spacer{flex:1}
+#diff{position:relative;overflow:auto}
+.blank,.empty{padding:22px;color:var(--muted);display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;font-size:13px;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+.blank{flex:1;overflow:auto}
+.blank>svg{width:34px;height:34px;fill:none;stroke:var(--muted);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.blank:not([hidden])+#diff{display:none}
+.empty{padding:19px 9px;font-size:12px}
+.empty button,.blank button,.more{color:var(--accent);font-size:12px}
+.more{width:100%}
+#findBar{border-radius:6px;background:#0b0f13;min-width:0;padding-left:8px;gap:2px}
+#findQuery{width:12vw;max-width:225px}
+#hits{flex:none;color:var(--muted);font:11px var(--mono);margin:0 4px}
+#picker{color:var(--text);background:#171d25;border:1px solid #414957;width:min(465px,88vw);border-radius:13px;box-shadow:0 20px 90px #0009;padding:0;margin:13vh auto auto}
+#picker::backdrop{background:#04070b79}
+#picker label{padding:16px;gap:10px;border-bottom:1px solid var(--line);color:var(--muted)}
+#picker input{color:var(--text);font-size:15px}
+#branchList{max-height:54vh}
+.branchOpt span{font:13px var(--mono)}
+.branchOpt small{color:var(--accent)}
+#toast{position:fixed;bottom:23px;left:50%;transform:translateX(-50%);padding:10px 18px;border:1px solid #434d5c;border-radius:9px;color:var(--text);background:#242c36;box-shadow:0 6px 24px #0005;max-width:75vw;overflow-wrap:anywhere}
+@media(max-width:1150px){.readonly,#baseRow~#contextHint{display:none}#modes button{padding-inline:8px}#repoSearch kbd{display:none}}
+@media(max-width:990px){#projects{position:fixed;inset:60px auto 0 0;z-index:5;width:258px;box-shadow:20px 0 30px #0006}.brand{height:44px}#changes{width:216px}#context{gap:7px;padding-inline:10px}#tools:has(#findBar:not([hidden]))>.hint{display:none}#projectName{max-width:23%}}
+@media(max-width:830px){#modes svg,#tools:has(#findBar:not([hidden]))>.segments,#context .hint{display:none}#changes{width:196px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.repo{display:flex;align-items:center;cursor:pointer;color:var(--muted)}
+.repo:hover{background:var(--hover)}
+.repo:focus-visible{outline:1px solid var(--accent)}
+.repo>svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.repo.active>svg{color:var(--accent)}
+.repo:hover>div,.repo:focus-within>div{max-width:calc(100% - 48px)}
+#context:not(:has(#baseRow[hidden])) .branch{min-width:54px}
+

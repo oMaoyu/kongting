@@ -1,0 +1,185 @@
+/* 未来道具研究所 */
+[data-theme=steins] {
+  --scene: lab;
+  --ink: #ffe4bd; --accent: #ffae61; --shade: #0c0b08aa;
+  --glass: #1e211fce; --panel: #151b19f7; --hover: #ffab5b22;
+  --line: #d7a87166; --key: #ffb363; --on: #371d11;
+}
+[data-theme=steins] #widgets { font-family: Consolas, "Microsoft YaHei UI", monospace; }
+[data-theme=steins] #clock {
+  gap: .05em; padding: 0; margin-bottom: .35em; position: relative; isolation: isolate;
+  font: 300 3.46em/1 "Segoe UI Light", "Segoe UI", sans-serif; letter-spacing: 0;
+}
+[data-theme=steins] #clock::after {
+  content: ""; position: absolute; z-index: -1; inset: auto -.18em -.26em; height: .43em;
+  background:
+    radial-gradient(circle at .2em 48%, #241e17 2%, #c99d6c 3%, #29241b 4%, transparent 5%) left / 1em 100% no-repeat,
+    radial-gradient(circle at .8em 48%, #241e17 2%, #c99d6c 3%, #29241b 4%, transparent 5%) right / 1em 100% no-repeat,
+    linear-gradient(#9b7655, #251f1b 19%, #60554a 22%, #36312c 35%, #191815 91%, #050705);
+  border-radius: .05em; box-shadow: 0 .1em .15em #0009, 0 0 .36em #ff69241b;
+}
+[data-theme=steins] #clock > span { display: flex; align-items: center; gap: .09em; }
+[data-theme=steins] #clock i {
+  position: relative; display: grid; place-items: center;
+  font-style: normal; padding-bottom: .12em; width: .86em; height: 1.6em;
+  border-radius: 46% 46% 14% 14% / 27% 27% 11% 11%;
+  color: #ffe3a5; -webkit-text-stroke: .018em #ffac52;
+  text-shadow: 0 0 .04em #ffef95, 0 0 .09em #ff7d15, 0 0 .17em #ff4400, 0 0 .35em #ff4100;
+  background:
+    radial-gradient(ellipse at 29% 15%, #ffffff80, transparent 12%),
+    linear-gradient(90deg,#0007,#ffedcd21 9%,transparent 24% 74%,#ffdbac20 93%,#1108008f),
+    radial-gradient(ellipse at center,#7a340fa8, #311d12 53%, #161917 81%);
+  border: 1px solid #cc946584;
+  box-shadow: inset 0 2px 2px #ffdeb745, inset 0 -.1em .2em #040606, 0 0 .25em #ff6f002c;
+}
+[data-theme=steins] #clock i::before {
+  content: ""; position: absolute; inset: 11% 9% 15%; border-radius: 28% 28% 4% 4%;
+  background: repeating-linear-gradient(60deg,#1b090728 0 1px,transparent 1px 4px),
+              repeating-linear-gradient(-60deg,#1b090728 0 1px,transparent 1px 4px);
+  border-inline: 1px solid #ff9f6240;
+}
+[data-theme=steins] #clock i::after {
+  content: ""; position: absolute; bottom: -.02em; width: 106%; height: .16em;
+  border-radius: .04em; border: 1px solid #27150b; box-shadow: 0 .03em .06em #0009;
+  background: linear-gradient(90deg,#513a2b,#cb9364 13%,#4e3e32 28%,#281e1b 68%,#a7744a 88%,#472616);
+}
+[data-theme=steins] #clock .colon {
+  font: .72em/1 Consolas, monospace; color: #ffba69; width: .38em; padding: 0;
+  justify-content: center; text-shadow: 0 0 .14em #ff5c00;
+}
+[data-theme=steins] .details {
+  font-size: .96em; margin-top: 1.25em; letter-spacing: .09em;
+  color: #ddc59f; text-shadow: 0 1px 5px #000;
+}
+[data-theme=steins] #weather { color: #ffc079; }
+[data-theme=steins] .quick {
+  border: 1px solid #806b52; border-radius: .32em; padding: .32em; gap: .36em;
+  background: linear-gradient(#464642,#252827); box-shadow: 0 .22em .45em #0007, inset 0 1px #dad8bc47;
+}
+[data-theme=steins] .quick button {
+  border-radius: .21em; border: 1px solid #131512; color: #f2d7b1;
+  background: linear-gradient(#41433e,#272a26); min-height: 0;
+  box-shadow: inset 0 1px #fff3, 0 .11em .12em #050500;
+}
+[data-theme=steins] .quick button:is(:hover,.running) { color: #ffb056; box-shadow: inset 0 1px #ffb05677, 0 0 .5em #ff711c45; }
+[data-theme=steins] :is(#track,#noteLine,#settings,dialog,.toggles label) { border-radius: 6px; }
+[data-theme=steins] #memo textarea { font-family: Consolas, "Microsoft YaHei UI", monospace; }
+[data-theme=steins] #memo header::before {
+  content: ""; border-radius: 50%; margin-right: .62em; width: .48em; height: .48em;
+  background: #ffb254; box-shadow: 0 0 8px #ff7100;
+}
+[data-theme=steins] #memo strong { margin-right: auto; }
+
+/* 舞台少女 */
+[data-theme=stage] {
+  --scene: revue;
+  --ink: #fff5db; --accent: #ffda84; --shade: #42172088;
+  --glass: #25132dbd; --panel: #201226f5; --hover: #ffcf7823;
+  --line: #f3cf8682; --key: #ffda88; --on: #501a26;
+}
+[data-theme=stage] #widgets { font-family: "STKaiti", "KaiTi", serif; }
+[data-theme=stage] .face:not(.weather-only) .crest {
+  display: block; width: 19em; height: 4.4em; color: var(--accent);
+  stroke-width: 1.15; filter: drop-shadow(0 0 .28em #ffa44250);
+}
+[data-theme=stage] #clock {
+  font: 7.65em/1 "Times New Roman", serif; padding: 0 .04em 0 0;
+  color: #fff1cd; letter-spacing: -.035em;
+  text-shadow: 0 2px #b38559, 0 0 .18em #ffad5133;
+}
+[data-theme=stage] #clock .colon:not(.seconds) {
+  font-size: 0; display: flex; flex-direction: column; gap: 1.2rem;
+  margin: .45rem .76rem 0; transform: none; padding: 0;
+}
+[data-theme=stage] #clock .colon::before, [data-theme=stage] #clock .colon::after {
+  content: ""; width: .58rem; height: .58rem; rotate: 45deg; background: var(--accent);
+}
+[data-theme=stage] .details { margin-top: .82em; color: #ffe7b4; font-size: 1.15em; letter-spacing: .12em; }
+[data-theme=stage] #weather { font: 1.1em Georgia,serif; }
+[data-theme=stage] .quick {
+  position: relative; border: 1px solid #ffd17b; border-radius: .22em; margin-top: 1.95em;
+  padding: .48em .63em; gap: .2em; font-size: 1em; color: #fff3ce;
+  background: linear-gradient(105deg,#6c1223,#ad2839 24%,#790f2c 55%,#a91c38 76%,#660f27);
+  box-shadow: inset 0 0 0 3px #7e1227, inset 0 0 0 4px #f2c173a6, 0 .43em 1.15em #07000b61;
+  mask-image: radial-gradient(circle at 0 50%, transparent .39em, black .43em),
+              radial-gradient(circle at 100% 50%, transparent .39em, black .43em);
+  mask-composite: intersect;
+}
+[data-theme=stage] #focus { border-inline: 1px dashed #ffda806e; font: .95em Georgia,serif; }
+[data-theme=stage] .quick button { border-radius: 4px; }
+[data-theme=stage] .quick svg { color: #ffdf8e; }
+[data-theme=stage] :is(#noteLine, #track) { background: #311329d9; border: 1px solid #e8c48769; border-radius: .24em; }
+[data-theme=stage] :is(dialog,#settings) {
+  border-radius: 9px; box-shadow: inset 0 0 0 4px #2c152a, inset 0 0 0 5px #d6a15d52, 0 20px 55px #0b001c55;
+}
+[data-theme=stage] header strong { font: 19px "KaiTi",serif; color: var(--accent); letter-spacing: .1em; }
+[data-theme=stage] #memo textarea { font: 18px/1.8 "KaiTi",serif; }
+
+/* 掌上图鉴 */
+[data-theme=pokemon] {
+  --scene: dex;
+  --ink: #f8fcff; --accent: #ffdf61; --shade: transparent;
+  --glass: #193552cc; --panel: #1b354ef7; --hover: #d6f3ff2b;
+  --line: #9bd7fa99; --key: #ffe061; --on: #1c314c;
+}
+[data-theme=pokemon] #widgets {
+  font-size: clamp(11px,min(1vw,1.72vh),20px); padding: .67em 1.05em 1.08em;
+  border: .2em solid #1c2941; border-radius: 1.3em 1.3em 2.2em 1.3em;
+  background: linear-gradient(148deg,#ff5661,#ee2e44 52%,#ce1931);
+  box-shadow: inset 0 .22em #ff9790, inset 0 -.34em #9c1c32, 0 .65em 1.4em #10193947;
+}
+[data-theme=pokemon] .dex-lights { display: flex; width: 100%; align-items: center; gap: .32em; margin: 0 0 .52em; }
+.dex-lights i { width: .64em; height: .64em; border-radius: 50%; border: 1px solid #331b26; box-shadow: inset 1px 1px 1px #fff8; }
+.dex-lights i:first-child {
+  width: 1.73em; height: 1.73em; margin-right: .28em; border: .19em solid #eaf5f4;
+  background: radial-gradient(circle at 31% 28%,white 0 8%,#72f3ff 15%,#12c2f0 35%,#1769a8 72%);
+  box-shadow: 0 0 0 .12em #27334a;
+}
+.dex-lights i:nth-child(2) { background: #ab1534; }
+.dex-lights i:nth-child(3) { background: #ffde62; }
+.dex-lights i:nth-child(4) { background: #77e792; }
+.dex-lights svg { margin-left: auto; color: #ffefdf; width: 1.57em; height: 1.57em; }
+.dex-lights::before { content: ""; order: 1; margin-left: .4em; width: 2.3em; height: 1em; background: repeating-linear-gradient(#94172b 0 .14em,#ff777820 .14em .36em); }
+[data-theme=pokemon] .face {
+  width: 100%; min-width: 19.7em; isolation: isolate; overflow: hidden; padding: .65em 1.45em .81em;
+  background: repeating-linear-gradient(#0c3a4210 0 1px,transparent 1px 3px),linear-gradient(130deg,#ceffe7,#99e3df);
+  color: #183948; border-radius: .63em; border: .34em solid #253749;
+  box-shadow: inset 0 .17em .16em #16525e4d,0 1px #ff8992;
+}
+[data-theme=pokemon] #clock { font: bold 4.35em/.99 Consolas, monospace; letter-spacing: .012em; padding: 0; text-shadow: 0 .04em #51998854; }
+[data-theme=pokemon] #clock .colon { padding: 0; }
+[data-theme=pokemon] .details { font-size: .97em; letter-spacing: .02em; font-weight: 600; margin-top: .38em; }
+[data-theme=pokemon] #date { gap: .68em; }
+[data-theme=pokemon] .quick { gap: .72em; margin-top: .89em; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+[data-theme=pokemon] .quick button {
+  border: .12em solid #1c2331; background: #283e55; color: white; min-height: 0;
+  box-shadow: inset 0 .12em #ffffff38, 0 .19em #121e2f; font-weight: 600;
+}
+[data-theme=pokemon] .quick #toggleTimer { background: #ffdf63; color: #1d354b; }
+[data-theme=pokemon] #toggleTimer.running { background: #94ffd9; }
+[data-theme=pokemon] .quick button:active { translate: 0 .12em; box-shadow: none; }
+[data-theme=pokemon] :is(#noteLine,#track) { background-color: #193754d9; }
+[data-theme=pokemon] :is(dialog,#settings) { border: 3px solid #ff5263; box-shadow: 0 0 0 2px #1e2339, 0 .5em 1em #14253842; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme=steins] #clock i { animation: ignite .44s .21s backwards; }
+  [data-theme=steins] #minutes i { animation-delay: .3s; }
+  [data-theme=steins] #seconds i { animation-delay: .39s; }
+  .crest { animation: curtain .83s .23s var(--ease) backwards; }
+  [data-theme=pokemon] .face::before {
+    content: ""; position: absolute; pointer-events: none; width: 100%; height: 2px; left: 0; top: 0;
+    background: #f1fff3; box-shadow: 0 -5px 18px 2px #efffbd; opacity: 0;
+    animation: scan .69s .38s ease-out;
+  }
+}
+@keyframes ignite { from { opacity: .28; text-shadow: none; color: #a7441a; } }
+@keyframes curtain { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+@keyframes scan { 15% { opacity: 1; } 100% { top: 102%; } }
+
+@media (max-aspect-ratio: 1/1) {
+  #steins { object-position: 72% center; }
+  #stage { object-position: 26% center; }
+  [data-theme=steins] #widgets, [data-theme=stage] #widgets {
+    background: var(--glass); padding: 1em; border-radius: 1em; backdrop-filter: blur(14px);
+  }
+}
