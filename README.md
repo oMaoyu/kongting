@@ -1,6 +1,6 @@
-# 空庭 1.3.7
+# 空庭 1.3.8
 
-**[下载空庭安装程序 · Windows x64（EXE）](https://github.com/oMaoyu/kongting/releases/latest/download/Kongting-Setup-x64.exe)**　[1.3.7 更新说明](https://github.com/oMaoyu/kongting/releases/tag/v1.3.7)　[版本记录](https://github.com/oMaoyu/kongting/releases)　[使用说明](使用说明.md)
+**[下载空庭安装程序 · Windows x64（EXE）](https://github.com/oMaoyu/kongting/releases/latest/download/Kongting-Setup-x64.exe)**　[1.3.8 更新说明](https://github.com/oMaoyu/kongting/releases/tag/v1.3.8)　[版本记录](https://github.com/oMaoyu/kongting/releases)　[使用说明](使用说明.md)
 
 空庭是一套运行在 Windows 桌面层的多屏桌面系统。平时只留下壁纸、时钟、天气和音乐。把鼠标移到任一屏幕底边，就能切换窗口、打开文件、调整设备。按 **Alt + 空格**，可以从同一个搜索框启动应用、找项目、设提醒，或恢复上次的工作现场。
 
@@ -28,6 +28,7 @@
 | ![舞台少女主题，时钟和组件位于右侧](docs/screenshots/stage.png) | ![宝可梦主题，左上角显示掌机样式的时钟](docs/screenshots/pokemon.png) |
 
 - **主题与壁纸**　内置命运石之门、舞台少女、宝可梦三套主题。启动时可顺序轮换、沿用上次或随机选择。支持按时间改变氛围、显示天气动效，也可跟随 Wallpaper Engine。
+- **空闲显示桌面**　在底栏「…」勾选「空闲 5 分钟显示桌面」。连续 5 分钟没有键鼠操作，空庭会收起各屏的应用窗口，保留壁纸、时钟和组件。移动鼠标或按键即可还原。游戏模式和全屏播放时暂停触发。[使用说明](使用说明.md#空闲显示桌面)
 - **显卡重置后恢复壁纸**　检测到驱动重置或 WebView2 图形进程异常退出时，正在自动跟随 Wallpaper Engine 的屏幕会先显示空庭主题。重启 Wallpaper Engine 后，空庭会自动跟随新进程。也可以在对应屏幕的「桌面设置 → 壁纸」点「重试跟随」。[恢复机制与限制](使用说明.md#显卡重置后恢复壁纸)
 - **跨屏布局**　各屏共享主题，可分别选择壁纸来源。时钟、天气和音乐只显示一组，按住时钟就能整组拖到另一屏。断开该屏后，组件回到主屏。按住 Shift 把窗口拖向边缘或四角可分屏。
 - **底栏窗口管理**　悬停预览，滚轮切换同组窗口。右键图标可切换、最小化、还原、关闭、打开文件位置或固定应用。多个窗口可以按标题选择，也可以一起关闭。能匹配系统图标时，还可打开「Windows 任务栏菜单」使用应用提供的快捷操作。

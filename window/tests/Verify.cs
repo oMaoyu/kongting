@@ -279,7 +279,7 @@ internal sealed partial class Kutei
             await bar.LoadPage(environment, "dock.html", text => command = text);
             bar.Core.PostWebMessageAsJson("{\"type\":\"chatAlerts\",\"pids\":[42]}");
             bar.Core.PostWebMessageAsJson("{\"type\":\"tray\",\"left\":0,\"height\":126,\"items\":[{\"id\":\"a\",\"pid\":41,\"name\":\"QQ 1\"},{\"id\":\"b\",\"pid\":42,\"name\":\"QQ 2\"}]}");
-            await Task.Delay(150);
+            await WaitFor("document.querySelectorAll('#trayIcons button').length === 2", bar);
             Expect(await bar.Core.ExecuteScriptAsync("$('#trayButton').classList.contains('unread') && !$('#trayIcons button').classList.contains('unread') && $('#trayIcons button:last-child').classList.contains('unread')") == "true",
                 "chat alert marks only the receiving QQ instance and tray arrow");
             await bar.Core.ExecuteScriptAsync("$('#trayIcons button').click()");
@@ -432,6 +432,48 @@ internal sealed partial class Kutei
         protected override bool ShowWithoutActivation { get { return true; } }
     }
 
+    private async Task VerifyIdleDesktop()
+    {
+        using (var option = IdleDesktopOption())
+        {
+            Expect(!option.Checked, "idle desktop is opt-in");
+            option.PerformClick();
+            prefs = new Preferences();
+            ReadPreferences();
+            Expect(prefs.idleDesktop, "idle desktop selection survives restart");
+            option.PerformClick();
+            ReadPreferences();
+            Expect(!prefs.idleDesktop, "idle desktop can be disabled");
+        }
+        using (var visible = new TransferWindow { Text = "空庭空闲测试", Opacity = 0 })
+        using (var prior = new TransferWindow { Text = "空庭原已最小化", Opacity = 0 })
+        {
+            visible.Show();
+            prior.Show();
+            prior.WindowState = FormWindowState.Minimized;
+            var original = visible.Bounds;
+            var idle = new DockWindows();
+            Func<IEnumerable<IntPtr>> apps = () => new[] { visible.Handle, prior.Handle };
+            Expect(!idle.UpdateIdle(299999, apps) && visible.WindowState == FormWindowState.Normal,
+                "idle desktop waits five minutes");
+            Expect(idle.UpdateIdle(300000, apps), "idle desktop starts at five minutes");
+            await Task.Delay(180);
+            Expect(visible.WindowState == FormWindowState.Minimized, "idle desktop minimizes visible applications");
+            idle.UpdateIdle(310000, apps);
+            idle.UpdateIdle(0, apps);
+            await Task.Delay(180);
+            Expect(visible.WindowState == FormWindowState.Normal && visible.Bounds == original &&
+                prior.WindowState == FormWindowState.Minimized, "activity restores only the windows minimized by idle desktop");
+            visible.WindowState = FormWindowState.Maximized;
+            idle.UpdateIdle(300000, apps);
+            await Task.Delay(180);
+            Expect(visible.WindowState == FormWindowState.Minimized, "maximized app can reveal the desktop");
+            idle.RestoreDesktopWindows();
+            await Task.Delay(180);
+            Expect(visible.WindowState == FormWindowState.Maximized, "leaving idle mode restores maximized state");
+        }
+    }
+
     private void VerifyMove()
     {
         if (Screen.AllScreens.Length != 2) return;
@@ -490,6 +532,7 @@ internal sealed partial class Kutei
 
     internal async Task VerifyWorkbench()
     {
+        await VerifyIdleDesktop();
         VerifyMove();
         if (RepoCatalog.GitInstalled)
         {

@@ -14,7 +14,7 @@ using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyTitle("空庭")]
 [assembly: AssemblyProduct("空庭")]
-[assembly: AssemblyVersion("1.3.7.0")]
+[assembly: AssemblyVersion("1.3.8.0")]
 
 internal sealed partial class Kutei : Form
 {
@@ -189,6 +189,7 @@ internal sealed partial class Kutei : Form
         menu.Items.Add(choose);
         menu.Items.Add(DeveloperMenu(workItem, reviewItem));
         menu.Items.Add(PowerOption());
+        menu.Items.Add(IdleDesktopOption());
         var startup = new ToolStripMenuItem("开机自启") { Checked = StartsAtLogin() };
         startup.Click += (s, e) => {
             try
@@ -242,6 +243,7 @@ internal sealed partial class Kutei : Form
     {
         if (desktop.Visible)
         {
+            windows.RestoreDesktopWindows();
             edgeTimer.Stop();
             shelf.HideShelf();
             dock.Hide();
@@ -700,6 +702,7 @@ internal sealed partial class Kutei : Form
         if (m.Msg == taskbarCreated && taskbarCreated != 0) taskbar.ExplorerRestarted();
         if (m.Msg == 0x0312 && !snipping)
         {
+            if (windows.ShowingDesktop) windows.RestoreDesktopWindows();
             int key = m.WParam.ToInt32();
             if (key == 4) { StartSnip(); return; }
             if (key == 5) { PinClipboard(); return; }
@@ -740,6 +743,7 @@ internal sealed partial class Kutei : Form
             taskbar.Restore();
             StopProjectQuery();
             SaveSession();
+            windows.RestoreDesktopWindows();
             sessionTimer.Dispose();
             edgeTimer.Dispose();
             StopChatAlerts();

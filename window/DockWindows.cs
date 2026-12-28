@@ -8,7 +8,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-internal sealed class DockWindows
+internal sealed partial class DockWindows
 {
     private const int ToolWindow = 0x80, AppWindow = 0x40000, NoActivate = 0x08000000;
     private const int Owner = 4, Cloaked = 14, Minimize = 6, Restore = 9;
@@ -23,6 +23,20 @@ internal sealed class DockWindows
         var items = new List<object>();
         var current = ActiveWindow();
         handles.Clear();
+        VisitApplications((window, pid, path, key) => {
+            string id = pid + ":" + window.ToInt64();
+            handles[id] = window;
+            bool minimized = IsIconic(window);
+            items.Add(new {
+                id, key, name = NameFor(path), icon = IconFor(path),
+                active = !minimized && window == current, minimized
+            });
+        });
+        return items.ToArray();
+    }
+
+    private void VisitApplications(Action<IntPtr, int, string, string> visit)
+    {
         EnumWindows((window, unused) => {
             if (!IsAppWindow(window)) return true;
             int pid;
@@ -33,16 +47,9 @@ internal sealed class DockWindows
             path = AppPath(path);
             string key = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
             if (IsShell(key, window)) return true;
-            string id = pid + ":" + window.ToInt64();
-            handles[id] = window;
-            bool minimized = IsIconic(window);
-            items.Add(new {
-                id, key, name = NameFor(path), icon = IconFor(path),
-                active = !minimized && window == current, minimized
-            });
+            visit(window, pid, path, key);
             return true;
         }, IntPtr.Zero);
-        return items.ToArray();
     }
 
     // Steam 的库和商店窗口由 bin\cef\cef.win64 下的 WebHelper 承载。

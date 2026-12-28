@@ -59,7 +59,7 @@ internal sealed partial class Kutei
     // 自动记录与用户手动保存的布局分开，避免临时拖动覆盖开发模式。
     private void SaveSession()
     {
-        if (book == null || !book.remember || privacyMode || savingPower || snipping) return;
+        if (book == null || !book.remember || privacyMode || savingPower || snipping || windows.ShowingDesktop) return;
         try
         {
             var project = Development.ActiveEditor(search.Projects, book.recent.Count == 0 ? IntPtr.Zero : taskbar.Foreground);

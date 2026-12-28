@@ -23,6 +23,7 @@ internal sealed partial class Kutei
     private sealed class Preferences
     {
         public bool island = true, snap = true, privacy = false;
+        public bool idleDesktop;
         public bool? codex, git;
         public List<Reminder> reminders = new List<Reminder>();
         public Dictionary<string, SoundPreset> presets = new Dictionary<string, SoundPreset>();

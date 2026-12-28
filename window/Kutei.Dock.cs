@@ -67,13 +67,20 @@ internal sealed partial class Kutei
     {
         var now = DateTime.UtcNow;
         if (now >= nextWallpaperCheck) UpdateWallpapers();
-        if (taskbar.UpdateVisibility())
+        bool startOpen = taskbar.UpdateVisibility();
+        if (prefs.idleDesktop)
+        {
+            bool paused = startOpen || scene == "game" || snipping || mode != null || arrange.Dragging ||
+                tray.ContextMenuStrip.Visible || pinMenu.Visible || trayMenu != null;
+            windows.UpdateIdle(paused ? 0 : DockWindows.IdleMilliseconds(), windows.ApplicationWindows);
+        }
+        if (autoPower && mode == null && now >= nextPowerCheck) UpdatePower();
+        if (startOpen || windows.ShowingDesktop)
         {
             if (dock.Visible) dock.Hide();
             if (shelf.Visible) shelf.HideShelf();
             return;
         }
-        if (autoPower && mode == null && now >= nextPowerCheck) UpdatePower();
         if (arrange.Dragging && Control.MouseButtons == MouseButtons.Left && !shelf.Visible && !dock.Visible)
         {
             atRightEdge = DateTime.MinValue;
@@ -142,6 +149,18 @@ internal sealed partial class Kutei
         dock.FocusInput();
         hideDock = DateTime.UtcNow.AddSeconds(5);
         dock.Core.PostWebMessageAsJson(json.Serialize(new { type = "openPopup", action }));
+    }
+
+    private ToolStripMenuItem IdleDesktopOption()
+    {
+        var option = new ToolStripMenuItem("空闲 5 分钟显示桌面") { Checked = prefs.idleDesktop, CheckOnClick = true };
+        option.Click += (s,e) => {
+            prefs.idleDesktop = option.Checked;
+            if (!prefs.idleDesktop) windows.RestoreDesktopWindows();
+            try { WritePreferences(); }
+            catch (Exception) { Report("空闲设置未能保存，本次运行仍生效。"); }
+        };
+        return option;
     }
 
     private ToolStripMenuItem PowerOption()
