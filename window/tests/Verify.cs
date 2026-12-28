@@ -361,6 +361,11 @@ internal sealed partial class Kutei
             Expect(command.Contains("pinMenu") && command.Contains("1:2") &&
                 await bar.Core.ExecuteScriptAsync("document.querySelectorAll('#apps button').length") == "1",
                 "running pinned app uses one button with context menu");
+            await bar.Core.ExecuteScriptAsync("renderApps([],[{key:'editor',name:'Editor',id:'1:3'},{key:'editor',name:'Editor',id:'2:4'}]);" +
+                "document.querySelector('#apps button').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))");
+            await Task.Delay(100);
+            var groupMenu = json.Deserialize<Dictionary<string,string>>(command);
+            Expect(groupMenu["type"] == "pinMenu" && groupMenu["ids"] == "1:3,2:4" && groupMenu["name"] == "Editor", "right click passes whole group");
             foreach (var screen in Screen.AllScreens.OrderByDescending(s => s.Primary).Concat(new[] { Screen.PrimaryScreen }))
             {
                 bar.DockScreen = screen;
@@ -512,7 +517,35 @@ internal sealed partial class Kutei
         Expect(IsChatBanner(new Rectangle(-495,870,480,192),area,1.5) &&
             !IsChatBanner(new Rectangle(-1500,200,480,192),area,1.5) &&
             !IsChatBanner(new Rectangle(-976,40,960,1024),area,1.5), "chat popup location and DPI");
+        Expect(TrayActions.MatchesTaskbarApp(@"C:\Steam\steam.exe", "Appid: Valve.Steam.Client") &&
+            TrayActions.MatchesTaskbarApp(@"D:\Apps\Player.exe", @"Appid: D:\Apps\player.exe") &&
+            !TrayActions.MatchesTaskbarApp(@"D:\Apps\Player.exe", @"Appid: C:\Old\Player.exe") &&
+            !TrayActions.MatchesTaskbarApp(@"C:\Steam\Steam.exe", "Appid: Valve.Steam.Client.Beta"),
+            "native taskbar menu uses exact app identifiers");
+        Expect(TrayMenu.ShouldCancel(false, true, false, false) && TrayMenu.ShouldCancel(false, false, false, true) &&
+            !TrayMenu.ShouldCancel(false, true, true, false) && !TrayMenu.ShouldCancel(true, false, false, true) &&
+            !TrayMenu.ShouldCancel(false, false, false, false), "inactive tray menus dismiss on outside click or Escape but keep submenus");
+        var steamIcon = new TrayCatalog.Entry { path = @"C:\Steam\Steam.exe" };
+        Expect(TrayActions.OpenTarget(steamIcon).FileName == "steam://open/main", "left opens Steam main window instead of menu");
+        var bluetoothIcon = new TrayCatalog.Entry { path = "explorer.exe", guid = new Guid("6DA68F06-00F1-4E6E-8158-7F1FFD4F9DB9") };
+        Expect(TrayActions.OpenTarget(bluetoothIcon).FileName == "ms-settings:bluetooth", "Bluetooth opens settings");
+        var eject = new TrayCatalog.Entry { path = "explorer.exe", guid = new Guid("7820AE78-23E3-4229-82C1-E41CB67D5B9C") };
+        Expect(TrayActions.OpenTarget(eject) == null, "removable devices keep Windows device selection");
+        var weDir = Directory.CreateDirectory(Path.Combine(home,"wallpaper_engine")).FullName;
+        var weIcon = new TrayCatalog.Entry { path = Path.Combine(weDir,"wallpaper32.exe") };
+        Expect(TrayActions.OpenTarget(weIcon) == null, "no missing Wallpaper Engine launcher");
         var liveTray = new TrayCatalog().Read();
+        var playerIcon = liveTray.FirstOrDefault(e => Path.GetFileName(e.path).Equals("wallpaper32.exe", StringComparison.OrdinalIgnoreCase));
+        if (playerIcon != null)
+        {
+            string install = Path.GetDirectoryName(playerIcon.path);
+            if (File.Exists(Path.Combine(install, "launcher.exe")))
+            {
+                var weOpen = TrayActions.OpenTarget(playerIcon);
+                Expect(weOpen.WorkingDirectory == install && weOpen.FileName == Path.Combine(install,"launcher.exe"),
+                    "Wallpaper Engine uses its own install directory");
+            }
+        }
         Expect(liveTray.Select(e => e.id).Distinct().Count() == liveTray.Count, "unique live tray action IDs");
         var promoted = liveTray.Where(e => e.promoted).ToList();
         foreach (var instances in promoted.Where(e => e.number > 0).GroupBy(e => e.path))
@@ -581,6 +614,29 @@ internal sealed partial class Kutei
         SetDockPin(pinKey, example, "Example");
         LoadPins();
         Expect(shortcuts[pinKey] == example && shortcuts.Count + 1 == pins.Count, "dock pin survives reload without duplicates");
+        Expect(await BuildPinMenu(pinKey, "Example", "") && pinMenu.Items[0].Text == "打开 Example" &&
+            pinMenu.Items.Cast<ToolStripItem>().Any(item => item.Text == "打开文件位置") &&
+            pinMenu.Items.Cast<ToolStripItem>().Any(item => item.Text == "从底栏取消固定") &&
+            !pinMenu.Items.Cast<ToolStripItem>().Any(item => item.Text.StartsWith("关闭")), "idle pinned app menu");
+        Expect(await BuildPinMenu("explorer", "文件资源管理器", "") &&
+            !pinMenu.Items.Cast<ToolStripItem>().Any(item => item.Text.Contains("固定")), "Explorer has a menu and keeps built-in pin");
+        var activeApps = windows.Read().Select(a => json.Deserialize<Dictionary<string, object>>(json.Serialize(a)))
+            .GroupBy(a => (string)a["key"]).OrderByDescending(g => g.Count()).FirstOrDefault();
+        if (activeApps != null)
+        {
+            string[] ids = activeApps.Select(a => (string)a["id"]).ToArray();
+            Expect(await BuildPinMenu(activeApps.Key, "Example", ids[0]) && pinMenu.Items[pinMenu.Items.Count-1].Text == "关闭窗口",
+                "single window menu offers normal close");
+            if (ids.Length > 1)
+            {
+                prefs.privacy = true;
+                Expect(await BuildPinMenu(activeApps.Key, "Example", String.Join(",", ids)) &&
+                    ((ToolStripMenuItem)pinMenu.Items[0]).DropDownItems.Count == ids.Length &&
+                    ((ToolStripMenuItem)pinMenu.Items[0]).DropDownItems[0].Text == "窗口 1" &&
+                    pinMenu.Items[pinMenu.Items.Count-1].Text == "关闭所有窗口", "private grouped window menu with individual choices");
+                prefs.privacy = false;
+            }
+        }
         SetDockPin(pinKey, null, null);
         LoadPins();
         Expect(!shortcuts.ContainsKey(pinKey), "unpin survives reload");

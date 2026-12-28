@@ -32,7 +32,7 @@ internal sealed partial class Kutei
                 if (manual) windows.Activate(request["ids"].Split(',')[0], false);
                 return true;
             }
-            if (!dock.Visible || wifiTarget != null || (!manual && popup != null)) return true;
+            if (!dock.Visible || pinMenu.Visible || wifiTarget != null || (!manual && popup != null)) return true;
             ClosePopup();
             if (peek == null)
             {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -8,19 +9,40 @@ using UIAutomationClient;
 
 internal static class TrayActions
 {
-    public static bool Invoke(TrayCatalog catalog, string id, bool context)
+    public static TrayCatalog.Entry Invoke(TrayCatalog catalog, string id, bool context)
     {
-        return Invoke(catalog.Read(), e => e.id == id, context);
+        var entries = catalog.Read();
+        var selected = entries.FirstOrDefault(e => e.id == id);
+        return Invoke(entries, selected, context) ? selected : null;
     }
 
     internal static bool Invoke(List<TrayCatalog.Entry> entries, Func<TrayCatalog.Entry, bool> matches, bool context)
     {
-        var selected = entries.FirstOrDefault(matches);
+        return Invoke(entries, entries.FirstOrDefault(matches), context);
+    }
+
+    private static bool Invoke(List<TrayCatalog.Entry> entries, TrayCatalog.Entry selected, bool context)
+    {
         if (selected == null) return false;
+        if (!context)
+        {
+            // UIA Invoke 执行应用定义的默认动作，Steam 等应用会因此弹出菜单。
+            var open = OpenTarget(selected);
+            if (open != null)
+            {
+                Process.Start(open);
+                return true;
+            }
+            if (selected.pid > 0 && !String.Equals(Path.GetFileName(selected.path), "explorer.exe", StringComparison.OrdinalIgnoreCase)
+                && entries.Count(e => e.pid == selected.pid) == 1 && DockWindows.ActivateSingleWindow(selected.pid))
+                return true;
+        }
         var group = entries.Where(e => e.promoted == selected.promoted).ToList();
         var target = Find(group, selected);
         if (target == null) return false;
 
+        // 隐藏的系统托盘没有收到真实鼠标点击，显式允许目标接管菜单焦点。
+        if (selected.pid > 0) AllowSetForegroundWindow(selected.pid);
         if (context) ((IUIAutomationElement3)target).ShowContextMenu();
         else
         {
@@ -29,6 +51,77 @@ internal static class TrayActions
             action.Invoke();
         }
         return true;
+    }
+
+    internal static ProcessStartInfo OpenTarget(TrayCatalog.Entry entry)
+    {
+        string dir = Path.GetDirectoryName(entry.path);
+        switch (Path.GetFileName(entry.path).ToLowerInvariant())
+        {
+            case "steam.exe":
+                return new ProcessStartInfo("steam://open/main") { UseShellExecute = true };
+            case "wallpaper32.exe":
+            case "wallpaper64.exe":
+                // launcher 从工作目录寻找播放器，必须与正在运行的壁纸引擎同目录。
+                string launcher = Path.Combine(dir, "launcher.exe");
+                if (!File.Exists(launcher)) return null;
+                return new ProcessStartInfo(launcher) { WorkingDirectory = dir, UseShellExecute = false };
+            case "onscreen control.exe":
+                return new ProcessStartInfo(entry.path) { WorkingDirectory = dir, UseShellExecute = false };
+            case "razer central.exe":
+                string link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+                    @"Razer\Razer Synapse.lnk");
+                return File.Exists(link) ? new ProcessStartInfo(link) { UseShellExecute = true } : null;
+            case "explorer.exe":
+                // 蓝牙与安全删除设备共用 explorer.exe，只按系统图标 GUID 区分。
+                if (entry.guid == new Guid("6DA68F06-00F1-4E6E-8158-7F1FFD4F9DB9"))
+                    return new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true };
+                return null;
+            default: return null;
+        }
+    }
+
+    internal static bool MatchesTaskbarApp(string path, string automationId)
+    {
+        const string prefix = "Appid: ";
+        if (String.IsNullOrEmpty(automationId) || !automationId.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        string id = automationId.Substring(prefix.Length);
+        if (String.Equals(TrayCatalog.ExpandPath(id), path, StringComparison.OrdinalIgnoreCase)) return true;
+        string key = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+        switch (key)
+        {
+            case "steam": return id == "Valve.Steam.Client";
+            case "explorer": return id == "Microsoft.Windows.Explorer";
+            case "wallpaperui": return id == "KristjanSkutta.WallpaperEngine";
+            case "codex": case "chatgpt":
+                return id == "OpenAI.Codex_2p2nqsd0c76g0!App" && path.IndexOf(@"\WindowsApps\OpenAI.Codex_", StringComparison.OrdinalIgnoreCase) >= 0;
+            case "clash-verge": return id == "io.github.clash-verge-rev.clash-verge-rev";
+            case "douyin": return id == "electron.app.douyin";
+            default: return String.Equals(key, id, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    internal static Action FindTaskbarMenu(string path)
+    {
+        try
+        {
+            var ui = new CUIAutomation();
+            var root = TrayRoot(ui, "Shell_TrayWnd");
+            if (root == null) return null;
+            var buttons = root.FindAll(TreeScope.TreeScope_Descendants,
+                ui.CreatePropertyCondition(UIA_PropertyIds.UIA_ClassNamePropertyId, "Taskbar.TaskListButtonAutomationPeer"));
+            IUIAutomationElement3 match = null;
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                var button = buttons.GetElement(i);
+                if (!MatchesTaskbarApp(path, button.CurrentAutomationId)) continue;
+                if (match != null) return null;
+                match = button as IUIAutomationElement3;
+            }
+            if (match == null) return null;
+            return () => match.ShowContextMenu();
+        }
+        catch (COMException) { return null; }
     }
 
     // Windows 11 的折叠区共用同一个屏幕坐标。要从 XAML 子窗口找按钮，不能向该坐标发点击。
@@ -155,6 +248,7 @@ internal static class TrayActions
         return pos == label.Length || !Char.IsLetterOrDigit(label[pos]);
     }
 
+    [DllImport("user32")] private static extern bool AllowSetForegroundWindow(int processId);
     [DllImport("user32")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32")] private static extern IntPtr FindWindow(string cls, string title);
     [DllImport("user32")] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr last, string cls, string title);

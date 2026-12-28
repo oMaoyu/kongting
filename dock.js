@@ -37,18 +37,17 @@ function renderApps(pins, items) {
     img.draggable = false;
     button.append(img);
     let label = app.name;
-    if (item.key !== "explorer") {
-      button.oncontextmenu = event => {
-        event.preventDefault();
-        clearTimeout(peekDelay);
-        send("pinMenu", {key:item.key, id:item.id || ""});
-      };
-      button.setAttribute("aria-haspopup", "menu");
-    }
+    const ids = group.map(w => w.id).join(",");
+    button.oncontextmenu = event => {
+      event.preventDefault();
+      clearTimeout(peekDelay);
+      send("pinMenu", {key:app.key, name:app.name, ids});
+    };
+    button.setAttribute("aria-haspopup", "menu");
     if (group.length) {
       const peek = manual => {
         const rect = button.getBoundingClientRect();
-        send("peek", {ids:group.map(w => w.id).join(","), manual:String(manual),
+        send("peek", {ids, manual:String(manual),
           center:String(Math.round((rect.left + rect.width / 2) * devicePixelRatio))});
       };
       button.onpointerenter = () => {
@@ -81,7 +80,7 @@ function renderApps(pins, items) {
       }
     } else button.onclick = () => send("launch", {key:item.key});
     button.ariaLabel = label;
-    if (!group.length) button.title = label + (item.key === "explorer" ? "" : " · 右键取消固定");
+    if (!group.length) button.title = label;
     return button;
   }));
   list.scrollLeft = scroll;

@@ -10,6 +10,7 @@ internal sealed class TrayCatalog
     internal sealed class Entry
     {
         public string id, icon, tip, path;
+        public Guid guid;
         public int pid, centerX, number, orderIndex = Int32.MaxValue;
         public bool promoted;
         public bool ordered { get { return orderIndex != Int32.MaxValue; } }
@@ -55,7 +56,7 @@ internal sealed class TrayCatalog
         }
     }
 
-    private static string ExpandPath(string path)
+    internal static string ExpandPath(string path)
     {
         if (String.IsNullOrEmpty(path)) return null;
         if (path[0] != '{') return Path.IsPathRooted(path) ? path : null;
@@ -95,7 +96,7 @@ internal sealed class TrayCatalog
         {
             // 按 GUID 查询时 Shell 忽略 HWND。多个候选进程时不猜测 PID。
             if (IsLive(ref icon, out r))
-                yield return new Entry { id = "guid", pid = candidates.Count() == 1 ? candidates.First().Key : 0,
+                yield return new Entry { id = "guid", guid = icon.Guid, pid = candidates.Count() == 1 ? candidates.First().Key : 0,
                     centerX = (r.Left + r.Right) / 2 };
             yield break;
         }

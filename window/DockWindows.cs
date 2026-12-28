@@ -84,6 +84,24 @@ internal sealed class DockWindows
         SetForegroundWindow(window);
     }
 
+    internal static bool ActivateSingleWindow(int processId)
+    {
+        IntPtr target = IntPtr.Zero;
+        EnumWindows((window, unused) => {
+            int owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (owner != processId || !IsAppWindow(window)) return true;
+            // 同一实例下可能还有多个会话窗口，不替应用猜测主窗口。
+            if (target != IntPtr.Zero) { target = IntPtr.Zero; return false; }
+            target = window;
+            return true;
+        }, IntPtr.Zero);
+        if (target == IntPtr.Zero) return false;
+        if (IsIconic(target)) ShowWindowAsync(target, Restore);
+        SetForegroundWindow(target);
+        return true;
+    }
+
     internal void WindowAction(string id, string action)
     {
         if (action == "activate") { Activate(id, false); return; }

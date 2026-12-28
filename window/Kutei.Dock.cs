@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,6 +25,7 @@ internal sealed partial class Kutei
     private DateTime idleAt;
     private readonly TrayCatalog backgroundApps = new TrayCatalog();
     private readonly DockWindows trayIcons = new DockWindows();
+    private TrayMenu trayMenu;
     private Task<object[]> trayScan;
     private object[] traySnapshot;
     private DateTime trayUpdated;
@@ -55,7 +55,8 @@ internal sealed partial class Kutei
             var point = Cursor.Position;
             var now = DateTime.UtcNow;
             if (lastPointer != point) { lastPointer = point; idleAt = now.AddSeconds(2); }
-            int interval = savingPower ? 250 : now > idleAt && !dock.Visible && !shelf.Visible ? 110 : 40;
+            if (trayMenu != null && !trayMenu.Track(point)) trayMenu = null;
+            int interval = trayMenu != null ? 16 : savingPower ? 250 : now > idleAt && !dock.Visible && !shelf.Visible ? 110 : 40;
             if (edgeTimer.Interval != interval) edgeTimer.Interval = interval;
             island.FollowChat(point);
             CheckEdge(point);
@@ -462,8 +463,13 @@ internal sealed partial class Kutei
             switch (action)
             {
                 case "trayAction":
-                    bool invoked = await Task.Run(() => TrayActions.Invoke(backgroundApps, request["id"], request["button"] == "right"));
-                    if (invoked) dock.Hide();
+                    if (trayMenu != null) trayMenu.Cancel();
+                    var invoked = await Task.Run(() => TrayActions.Invoke(backgroundApps, request["id"], request["button"] == "right"));
+                    if (invoked != null)
+                    {
+                        dock.Hide();
+                        trayMenu = new TrayMenu(invoked.pid);
+                    }
                     else dock.Core.PostWebMessageAsJson(json.Serialize(new { type = "error", message = "未能定位该图标，请重新展开托盘" }));
                     return;
                 case "search": case "clips": case "activity": OpenPanel(action); return;
@@ -471,13 +477,13 @@ internal sealed partial class Kutei
                 case "toggleFocus":
                     RunCommand("focus", true);
                     return;
-                case "pinMenu": ShowPinMenu(request["key"], request["id"]); return;
+                case "pinMenu":
+                    var point = Cursor.Position;
+                    if (await BuildPinMenu(request["key"], request["name"], request["ids"]) && dock.Visible)
+                        pinMenu.Show(point, ToolStripDropDownDirection.AboveRight);
+                    return;
                 case "activate": windows.Activate(request["id"]); break;
-                case "launch":
-                    string key = request["key"];
-                    if (key == "explorer") RunCommand(key, true);
-                    else Process.Start(shortcuts[key]);
-                    break;
+                case "launch": LaunchDockApp(request["key"]); break;
                 case "network": RunCommand(action, true); break;
                 case "performance": ShowTools("health"); return;
                 case "games": ShowTools("games"); return;
