@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("安装空庭")]
 [assembly: AssemblyProduct("空庭")]
-[assembly: AssemblyVersion("1.3.5.0")]
+[assembly: AssemblyVersion("1.3.6.0")]
 
 internal sealed class Setup : Form
 {

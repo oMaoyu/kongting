@@ -282,6 +282,14 @@ internal sealed partial class Kutei
             await Task.Delay(150);
             Expect(await bar.Core.ExecuteScriptAsync("$('#trayButton').classList.contains('unread') && !$('#trayIcons button').classList.contains('unread') && $('#trayIcons button:last-child').classList.contains('unread')") == "true",
                 "chat alert marks only the receiving QQ instance and tray arrow");
+            await bar.Core.ExecuteScriptAsync("$('#trayIcons button').click()");
+            await Task.Delay(100);
+            var leftClick = json.Deserialize<Dictionary<string,string>>(command);
+            Expect(leftClick["type"] == "trayAction" && leftClick["id"] == "a" && leftClick["button"] == "left", "tray left click uses first instance");
+            await bar.Core.ExecuteScriptAsync("$('#trayIcons button:last-child').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))");
+            await Task.Delay(100);
+            var rightClick = json.Deserialize<Dictionary<string,string>>(command);
+            Expect(rightClick["type"] == "trayAction" && rightClick["id"] == "b" && rightClick["button"] == "right", "tray right click uses second instance");
             bar.Core.PostWebMessageAsJson("{\"type\":\"chatAlerts\",\"pids\":[]}");
             await Task.Delay(100);
             Expect(await bar.Core.ExecuteScriptAsync("!document.querySelector('.unread')") == "true", "chat alert clears when opened");
@@ -512,6 +520,16 @@ internal sealed partial class Kutei
             var buttons = instances.Select(e => TrayActions.Find(promoted, e)).ToList();
             Expect(buttons.All(b => b != null) && buttons.Select(b => b.CurrentBoundingRectangle.left).Distinct().Count() == instances.Count(),
                 "each live instance maps to a different tray button");
+        }
+        Expect(TrayActions.IsOverflowButton("显示隐藏的图标") && TrayActions.IsOverflowButton("Show hidden icons")
+            && TrayActions.IsOverflowButton("顯示隱藏的圖示") && !TrayActions.IsOverflowButton("显示桌面")
+            && !TrayActions.IsOverflowButton("通知中心"), "only Windows hidden icons control initializes tray");
+        var overflow = liveTray.Where(e => !e.promoted).ToList();
+        if (overflow.Count > 0)
+        {
+            var first = await Task.Run(() => TrayActions.Find(overflow, overflow[0]));
+            Expect(first != null && first.CurrentAutomationId == "NotifyItemIcon",
+                "first hidden tray button can be located after Explorer starts");
         }
         var trayItems = new[] { "Lark", "Weixin", "QQ", "FanControl", "steam", "service" }
             .Select(name => new TrayCatalog.Entry { path = name + ".exe", tip = "", orderIndex = 0 }).ToList();

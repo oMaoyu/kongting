@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using UIAutomationClient;
 
 internal static class TrayActions
@@ -33,14 +34,11 @@ internal static class TrayActions
     // Windows 11 的折叠区共用同一个屏幕坐标。要从 XAML 子窗口找按钮，不能向该坐标发点击。
     internal static IUIAutomationElement Find(List<TrayCatalog.Entry> group, TrayCatalog.Entry selected)
     {
-        string root = selected.promoted ? "Shell_TrayWnd" : "TopLevelWindowForOverflowXamlIsland";
-        var hwnd = FindWindow(root, null);
-        if (hwnd == IntPtr.Zero) return null;
-        var bridge = FindWindowEx(hwnd, IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null);
-        if (bridge == IntPtr.Zero) return null;
         var ui = new CUIAutomation();
-        var buttons = ui.ElementFromHandle(bridge).FindAll(TreeScope.TreeScope_Descendants,
-            ui.CreatePropertyCondition(UIA_PropertyIds.UIA_AutomationIdPropertyId, "NotifyItemIcon"));
+        var buttons = TrayButtons(ui, selected.promoted ? "Shell_TrayWnd" : Overflow);
+        if (!selected.promoted && (buttons == null || buttons.Length == 0))
+            buttons = InitializeOverflow(ui);
+        if (buttons == null || buttons.Length == 0) return null;
         if (selected.promoted && selected.number > 0)
         {
             for (int i = 0; i < buttons.Length; i++)
@@ -54,6 +52,61 @@ internal static class TrayActions
         var names = Enumerable.Range(0, buttons.Length).Select(i => buttons.GetElement(i).CurrentName ?? "").ToArray();
         int index = MatchButton(group, names, selected);
         return index < 0 ? null : buttons.GetElement(index);
+    }
+
+    const string Overflow = "TopLevelWindowForOverflowXamlIsland";
+
+    private static IUIAutomationElement TrayRoot(IUIAutomation ui, string name)
+    {
+        var hwnd = FindWindow(name, null);
+        if (hwnd == IntPtr.Zero) return null;
+        var bridge = FindWindowEx(hwnd, IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null);
+        return bridge == IntPtr.Zero ? null : ui.ElementFromHandle(bridge);
+    }
+
+    private static IUIAutomationElementArray TrayButtons(IUIAutomation ui, string name)
+    {
+        var root = TrayRoot(ui, name);
+        return root == null ? null : root.FindAll(TreeScope.TreeScope_Descendants,
+            ui.CreatePropertyCondition(UIA_PropertyIds.UIA_AutomationIdPropertyId, "NotifyItemIcon"));
+    }
+
+    // Explorer 首次展开才创建折叠区，注册表图标可能早已就绪。
+    private static IUIAutomationElementArray InitializeOverflow(IUIAutomation ui)
+    {
+        var bar = TrayRoot(ui, "Shell_TrayWnd");
+        if (bar == null || IsWindowVisible(FindWindow(Overflow, null))) return null;
+        var controls = bar.FindAll(TreeScope.TreeScope_Descendants,
+            ui.CreatePropertyCondition(UIA_PropertyIds.UIA_AutomationIdPropertyId, "SystemTrayIcon"));
+        for (int i = 0; i < controls.Length; i++)
+        {
+            var element = controls.GetElement(i);
+            if (element.CurrentClassName != "SystemTray.NormalButton" || !IsOverflowButton(element.CurrentName)) continue;
+            var arrow = element.GetCurrentPattern(UIA_PatternIds.UIA_InvokePatternId) as IUIAutomationInvokePattern;
+            if (arrow == null) return null;
+            arrow.Invoke();
+            try
+            {
+                for (int attempt = 0; attempt < 30; attempt++)
+                {
+                    Thread.Sleep(20);
+                    var buttons = TrayButtons(ui, Overflow);
+                    if (buttons != null && buttons.Length > 0) return buttons;
+                }
+                return null;
+            }
+            finally
+            {
+                if (IsWindowVisible(FindWindow(Overflow, null))) arrow.Invoke();
+            }
+        }
+        return null;
+    }
+
+    internal static bool IsOverflowButton(string name)
+    {
+        return name == "显示隐藏的图标" || name == "显示隐藏图标" || name == "顯示隱藏的圖示"
+            || String.Equals(name, "Show hidden icons", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static int MatchButton(List<TrayCatalog.Entry> group, string[] names, TrayCatalog.Entry selected)
@@ -102,6 +155,7 @@ internal static class TrayActions
         return pos == label.Length || !Char.IsLetterOrDigit(label[pos]);
     }
 
+    [DllImport("user32")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32")] private static extern IntPtr FindWindow(string cls, string title);
     [DllImport("user32")] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr last, string cls, string title);
 }
